@@ -1,0 +1,1580 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مُعين | متابعة الورد والحفظ اليومي</title>
+    <!-- استيراد خط القاهرة (Cairo) وخط أميري (Amiri) من Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- مكتبة Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Cairo', 'sans-serif'],
+                        quran: ['Amiri', 'serif'],
+                    },
+                    colors: {
+                        emerald: {
+                            50: '#ecfdf5',
+                            100: '#d1fae5',
+                            200: '#a7f3d0',
+                            600: '#059669',
+                            700: '#047857',
+                            800: '#065f46',
+                            900: '#064e3b',
+                            950: '#022c22',
+                        },
+                        amber: {
+                            50: '#fffbeb',
+                            100: '#fef3c7',
+                            200: '#fde68a',
+                            400: '#fbbf24',
+                            500: '#f59e0b',
+                            600: '#d97706',
+                            700: '#b45309',
+                        },
+                        sand: '#faf8f5',
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-sand text-slate-800 min-h-screen flex flex-col font-sans selection:bg-emerald-200 selection:text-emerald-950">
+
+    <!-- إشعار عائم (Toast Notification) -->
+    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 transform transition-all duration-300 translate-y-24 opacity-0 pointer-events-none">
+        <div id="toast-box" class="bg-emerald-900 text-white px-5 py-3 rounded-2xl shadow-2xl flex items-center gap-3 border border-emerald-700">
+            <span id="toast-icon" class="text-amber-400 shrink-0">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg>
+            </span>
+            <span id="toast-msg" class="font-bold text-sm">تم الحفظ بنجاح</span>
+        </div>
+    </div>
+
+    <!-- نافذة تأكيد الحذف المخصصة -->
+    <div id="delete-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-100">
+            <div class="w-12 h-12 rounded-2xl bg-red-50 text-red-600 flex items-center justify-center mx-auto mb-4">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+            </div>
+            <h3 class="text-lg font-extrabold text-center text-slate-800 mb-1.5">حذف المهمة</h3>
+            <p class="text-sm text-slate-500 text-center mb-6">هل أنت متأكد من حذف هذه المهمة من جدول اليوم؟</p>
+            <div class="flex gap-3">
+                <button type="button" id="confirm-delete-btn" class="flex-1 bg-red-600 hover:bg-red-700 text-white font-bold py-2.5 px-4 rounded-xl transition cursor-pointer">نعم، احذف</button>
+                <button type="button" id="cancel-delete-btn" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 px-4 rounded-xl transition cursor-pointer">إلغاء</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- الترويسة العلوية (Header) -->
+    <header class="bg-gradient-to-l from-emerald-950 via-emerald-900 to-emerald-800 text-white shadow-lg relative overflow-hidden">
+        <div class="absolute inset-0 opacity-10 pointer-events-none" style="background-image: radial-gradient(#fbbf24 1px, transparent 1px); background-size: 22px 22px;"></div>
+
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 py-6 relative z-10">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                <!-- الشعار والعنوان -->
+                <div class="flex items-center gap-3.5">
+                    <div class="w-12 h-12 rounded-2xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-amber-300 shadow-inner shrink-0">
+                        <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight flex items-center gap-2">
+                            <span class="font-quran text-amber-300 text-3xl sm:text-4xl">مُعين</span>
+                            <span class="text-emerald-400/60 font-light">|</span>
+                            <span>متابعة الورد والحفظ اليومي</span>
+                        </h1>
+                        <p class="text-emerald-100/80 text-xs sm:text-sm mt-0.5 font-quran">«خَيْرُكُمْ مَنْ تَعَلَّمَ الْقُرْآنَ وَعَلَّمَهُ»</p>
+                    </div>
+                </div>
+
+                <!-- التنقل بين الأيام والتاريخ -->
+                <div class="flex items-center justify-between sm:justify-end gap-2 bg-emerald-950/60 p-2 rounded-2xl border border-emerald-700/60">
+                    <button type="button" id="prev-day-btn" title="اليوم السابق" class="p-2 hover:bg-emerald-800 rounded-xl text-emerald-200 hover:text-white transition cursor-pointer">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
+                    </button>
+
+                    <div class="px-1">
+                        <input type="date" id="date-picker" class="bg-transparent text-white font-bold text-sm sm:text-base focus:outline-none cursor-pointer [color-scheme:dark]">
+                    </div>
+
+                    <button type="button" id="next-day-btn" title="اليوم التالي" class="p-2 hover:bg-emerald-800 rounded-xl text-emerald-200 hover:text-white transition cursor-pointer">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
+                    </button>
+
+                    <button type="button" id="today-btn" class="bg-amber-500 hover:bg-amber-400 text-emerald-950 font-extrabold text-xs px-3.5 py-2 rounded-xl transition shadow-xs cursor-pointer">
+                        اليوم
+                    </button>
+                </div>
+            </div>
+
+            <!-- شريط الإحصائيات السريعة -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6 pt-5 border-t border-emerald-700/50">
+                <div class="bg-white/10 backdrop-blur-xs rounded-2xl p-3.5 border border-white/10">
+                    <div class="text-emerald-200 text-xs font-semibold">إجمالي المهام</div>
+                    <div id="stat-total" class="text-2xl font-extrabold text-white mt-1">0</div>
+                </div>
+                <div class="bg-white/10 backdrop-blur-xs rounded-2xl p-3.5 border border-white/10">
+                    <div class="text-emerald-200 text-xs font-semibold">تم تنفيذه</div>
+                    <div id="stat-completed" class="text-2xl font-extrabold text-amber-300 mt-1">0</div>
+                </div>
+                <div class="bg-white/10 backdrop-blur-xs rounded-2xl p-3.5 border border-white/10">
+                    <div class="text-emerald-200 text-xs font-semibold">المتبقي</div>
+                    <div id="stat-remaining" class="text-2xl font-extrabold text-white mt-1">0</div>
+                </div>
+                <div class="bg-white/10 backdrop-blur-xs rounded-2xl p-3.5 border border-white/10">
+                    <div class="flex justify-between items-center text-emerald-200 text-xs font-semibold">
+                        <span>نسبة الإنجاز</span>
+                        <span id="stat-percent-text" class="font-extrabold text-amber-300">0%</span>
+                    </div>
+                    <div class="w-full bg-emerald-950/70 h-2.5 rounded-full mt-2.5 overflow-hidden">
+                        <div id="stat-progress-bar" class="bg-gradient-to-l from-amber-400 to-amber-500 h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- المحتوى الرئيسي -->
+    <main class="max-w-6xl mx-auto px-4 sm:px-6 py-8 flex-1 w-full">
+        <!-- ترويسة التاريخ المقروء -->
+        <div class="mb-6 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 text-emerald-950">
+                <span class="w-3 h-3 rounded-full bg-amber-500 shadow-xs"></span>
+                <h2 id="readable-date" class="text-lg sm:text-xl font-extrabold">جدول اليوم</h2>
+            </div>
+            <span class="text-xs font-medium text-slate-500 bg-white px-3.5 py-1.5 rounded-full border border-slate-200/80 shadow-2xs">
+                حفظ تلقائي على المتصفح
+            </span>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+            <!-- العمود الأيمن: نموذج إضافة / تعديل مهمة -->
+            <section class="lg:col-span-5 bg-white rounded-3xl p-5 sm:p-6 shadow-xs border border-emerald-900/10">
+                <div class="flex items-center justify-between mb-5 pb-3.5 border-b border-slate-100">
+                    <h3 class="text-lg font-extrabold text-emerald-900 flex items-center gap-2">
+                        <span class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                        </span>
+                        <span id="form-heading-text">إضافة مهمة جديدة</span>
+                    </h3>
+                    <button type="button" id="cancel-edit-btn" class="hidden text-xs font-bold text-red-600 hover:bg-red-50 bg-slate-100 px-3 py-1.5 rounded-xl transition cursor-pointer">
+                        إلغاء التعديل
+                    </button>
+                </div>
+
+                <form id="task-form" class="space-y-4">
+                    <input type="hidden" id="edit-task-id" value="">
+
+                    <!-- 1. نوع المهمة (3 أزرار واضحة) -->
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-2">1. نوع المهمة</label>
+                        <div class="grid grid-cols-1 gap-2" id="task-type-buttons">
+                            <button type="button" data-type="reading" class="type-btn w-full p-3 rounded-2xl border-2 border-emerald-600 bg-emerald-50/80 text-emerald-950 font-bold text-sm flex items-center justify-between transition cursor-pointer">
+                                <span class="flex items-center gap-2.5">
+                                    <span class="w-3 h-3 rounded-full bg-emerald-600"></span>
+                                    <span>قراءة الورد اليومي</span>
+                                </span>
+                                <span class="type-check text-xs text-emerald-700 font-extrabold">✓ مختار</span>
+                            </button>
+
+                            <button type="button" data-type="review" class="type-btn w-full p-3 rounded-2xl border-2 border-slate-200/80 bg-slate-50/60 text-slate-700 font-bold text-sm flex items-center justify-between transition cursor-pointer hover:border-sky-300">
+                                <span class="flex items-center gap-2.5">
+                                    <span class="w-3 h-3 rounded-full bg-sky-500"></span>
+                                    <span>مراجعة الورد اليومي</span>
+                                </span>
+                                <span class="type-check hidden text-xs text-sky-700 font-extrabold">✓ مختار</span>
+                            </button>
+
+                            <button type="button" data-type="memorization" class="type-btn w-full p-3 rounded-2xl border-2 border-slate-200/80 bg-slate-50/60 text-slate-700 font-bold text-sm flex items-center justify-between transition cursor-pointer hover:border-amber-300">
+                                <span class="flex items-center gap-2.5">
+                                    <span class="w-3 h-3 rounded-full bg-amber-500"></span>
+                                    <span>مقدار الحفظ اليومي</span>
+                                </span>
+                                <span class="type-check hidden text-xs text-amber-700 font-extrabold">✓ مختار</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 2. طريقة تحديد النطاق (4 تبويبات) -->
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-2">2. تحديد النطاق</label>
+                        <div class="grid grid-cols-4 gap-1.5 bg-slate-100 p-1.5 rounded-2xl">
+                            <button type="button" data-scope="juz" class="scope-tab py-2 px-2 rounded-xl text-xs sm:text-sm font-extrabold transition bg-white text-emerald-800 shadow-xs cursor-pointer">
+                                الجزء
+                            </button>
+                            <button type="button" data-scope="hizb" class="scope-tab py-2 px-2 rounded-xl text-xs sm:text-sm font-bold transition text-slate-600 hover:text-slate-900 cursor-pointer">
+                                الحزب
+                            </button>
+                            <button type="button" data-scope="rub" class="scope-tab py-2 px-2 rounded-xl text-xs sm:text-sm font-bold transition text-slate-600 hover:text-slate-900 cursor-pointer">
+                                الربع
+                            </button>
+                            <button type="button" data-scope="surah" class="scope-tab py-2 px-2 rounded-xl text-xs sm:text-sm font-bold transition text-slate-600 hover:text-slate-900 cursor-pointer">
+                                السورة
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 3. خيارات النطاق المختار -->
+                    <!-- أ) الجزء (1 - 30) -->
+                    <div id="panel-juz" class="scope-panel">
+                        <label for="select-juz" class="block text-xs font-bold text-slate-600 mb-1.5">اختر الجزء (1 إلى 30)</label>
+                        <select id="select-juz" class="w-full bg-slate-50 border border-slate-200 rounded-2xl px-3.5 py-3 text-sm text-slate-800 font-bold focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 transition cursor-pointer"></select>
+                    </div>
+
+                    <!-- ب) الحزب (1 - 60) -->
+                    <div id="panel-hizb" class="scope-panel hidden">
+                        <label for="select-hizb" class="block text-xs font-bold text-slate-600 mb-1.5">اختر الحزب (1 إلى 60)</label>
+                        <select id="select-hizb" class="w-full bg-slate-50 border border-slate-200 rounded-2xl px-3.5 py-3 text-sm text-slate-800 font-bold focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 transition cursor-pointer"></select>
+                    </div>
+
+                    <!-- ج) الربع (1 - 240) مع البحث والمعاينة الحية -->
+                    <div id="panel-rub" class="scope-panel hidden space-y-2.5">
+                        <label for="search-rub" class="block text-xs font-bold text-slate-600">ابحث واختر الربع (1 إلى 240)</label>
+                        <div class="relative">
+                            <input type="text" id="search-rub" placeholder="بحث برقم الربع أو اسم السورة أو أول الآية..." class="w-full bg-slate-50 border border-slate-200 rounded-2xl pr-9 pl-3 py-2.5 text-xs sm:text-sm text-slate-800 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 transition">
+                            <svg class="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                        </div>
+                        <select id="select-rub" class="w-full bg-slate-50 border border-slate-200 rounded-2xl px-3 py-3 text-xs sm:text-sm text-slate-800 font-bold focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 transition cursor-pointer"></select>
+
+                        <!-- بطاقة المعاينة الحية للربع -->
+                        <div id="rub-preview-card" class="bg-gradient-to-br from-emerald-50 to-amber-50/50 border border-emerald-200 rounded-2xl p-3.5">
+                            <!-- يتم تحديثها تلقائياً -->
+                        </div>
+                    </div>
+
+                    <!-- د) السورة (1 - 114) مع البحث -->
+                    <div id="panel-surah" class="scope-panel hidden space-y-2.5">
+                        <label for="search-surah" class="block text-xs font-bold text-slate-600">ابحث واختر السورة (114 سورة)</label>
+                        <div class="relative">
+                            <input type="text" id="search-surah" placeholder="اكتب اسم السورة أو رقمها..." class="w-full bg-slate-50 border border-slate-200 rounded-2xl pr-9 pl-3 py-2.5 text-xs sm:text-sm text-slate-800 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 transition">
+                            <svg class="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                        </div>
+                        <select id="select-surah" class="w-full bg-slate-50 border border-slate-200 rounded-2xl px-3.5 py-3 text-sm text-slate-800 font-bold focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 transition cursor-pointer"></select>
+                    </div>
+
+                    <!-- 4. ملاحظات / تحديد الآيات (اختياري) -->
+                    <div>
+                        <label for="task-note" class="block text-xs font-bold text-slate-600 mb-1.5">نطاق الآيات أو ملاحظات (اختياري)</label>
+                        <input type="text" id="task-note" placeholder="مثال: من آية 1 إلى 20، أو بعد صلاة الفجر..." class="w-full bg-slate-50 border border-slate-200 rounded-2xl px-4 py-2.5 text-sm text-slate-800 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 transition">
+                    </div>
+
+                    <!-- زر الإضافة / الحفظ -->
+                    <button type="submit" id="submit-btn" class="w-full bg-emerald-700 hover:bg-emerald-800 active:scale-[0.99] text-white font-extrabold py-3.5 px-6 rounded-2xl shadow-md shadow-emerald-950/15 transition flex items-center justify-center gap-2 cursor-pointer">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path></svg>
+                        <span id="submit-btn-text">إضافة المهمة</span>
+                    </button>
+                </form>
+            </section>
+
+            <!-- العمود الأيسر: قائمة مهام اليوم المجدولة + حصاد نهاية اليوم -->
+            <div class="lg:col-span-7 space-y-6">
+
+                <!-- بطاقة مهام اليوم المجدولة -->
+                <section class="bg-white rounded-3xl p-5 sm:p-6 shadow-xs border border-emerald-900/10">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5 pb-3.5 border-b border-slate-100">
+                        <h3 class="text-lg font-extrabold text-emerald-900 flex items-center gap-2">
+                            <span class="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path></svg>
+                            </span>
+                            <span>مهام اليوم المجدولة</span>
+                        </h3>
+
+                        <!-- أزرار التصفية -->
+                        <div class="flex flex-wrap items-center gap-1.5 text-xs">
+                            <button type="button" data-filter="all" class="filter-btn bg-emerald-700 text-white font-bold px-2.5 py-1.5 rounded-xl transition cursor-pointer">الكل</button>
+                            <button type="button" data-filter="reading" class="filter-btn bg-slate-100 text-slate-600 hover:bg-slate-200 font-bold px-2.5 py-1.5 rounded-xl transition cursor-pointer">قراءة</button>
+                            <button type="button" data-filter="review" class="filter-btn bg-slate-100 text-slate-600 hover:bg-slate-200 font-bold px-2.5 py-1.5 rounded-xl transition cursor-pointer">مراجعة</button>
+                            <button type="button" data-filter="memorization" class="filter-btn bg-slate-100 text-slate-600 hover:bg-slate-200 font-bold px-2.5 py-1.5 rounded-xl transition cursor-pointer">حفظ</button>
+                            <button type="button" data-filter="completed" class="filter-btn bg-slate-100 text-slate-600 hover:bg-slate-200 font-bold px-2.5 py-1.5 rounded-xl transition cursor-pointer">المنجزة</button>
+                            <button type="button" data-filter="pending" class="filter-btn bg-slate-100 text-slate-600 hover:bg-slate-200 font-bold px-2.5 py-1.5 rounded-xl transition cursor-pointer">المتبقية</button>
+                        </div>
+                    </div>
+
+                    <!-- قائمة المهام -->
+                    <div id="tasks-list" class="space-y-3"></div>
+                    <p id="reorder-hint" class="hidden text-[11px] text-slate-400 text-center mt-3">
+                        يمكنك سحب البطاقات أو استخدام أسهم التحريك لإعادة ترتيب أولويات اليوم
+                    </p>
+                </section>
+
+                <!-- قسم حصاد نهاية اليوم -->
+                <section class="bg-gradient-to-br from-emerald-950 via-emerald-900 to-emerald-950 text-white rounded-3xl p-5 sm:p-6 shadow-lg border border-emerald-800">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5 pb-4 border-b border-emerald-800/80">
+                        <div>
+                            <h3 class="text-lg sm:text-xl font-extrabold text-amber-300 flex items-center gap-2">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                                <span>حصاد نهاية اليوم</span>
+                            </h3>
+                            <p class="text-emerald-200/80 text-xs mt-1">حصر تفصيلي لما تم إنجازه وما تبقى من ورد اليوم</p>
+                        </div>
+
+                        <button type="button" id="copy-report-btn" class="bg-amber-500 hover:bg-amber-400 active:scale-95 text-emerald-950 font-extrabold text-sm px-4 py-2.5 rounded-2xl shadow-md transition flex items-center justify-center gap-2 shrink-0 cursor-pointer">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path></svg>
+                            <span id="copy-report-text">نسخ تقرير اليوم</span>
+                        </button>
+                    </div>
+
+                    <!-- شريط التقدم داخل الحصاد -->
+                    <div class="bg-emerald-950/60 rounded-2xl p-4 border border-emerald-800/70 mb-4 flex items-center gap-4">
+                        <div class="relative w-14 h-14 shrink-0 flex items-center justify-center">
+                            <svg class="w-14 h-14 -rotate-90" viewBox="0 0 36 36">
+                                <path class="text-emerald-900" stroke-width="3.5" stroke="currentColor" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                                <path id="harvest-ring" class="text-amber-400 transition-all duration-500" stroke-dasharray="0, 100" stroke-width="3.5" stroke-linecap="round" stroke="currentColor" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                            </svg>
+                            <span id="harvest-ring-text" class="absolute text-xs font-extrabold text-amber-300">0%</span>
+                        </div>
+                        <div class="flex-1">
+                            <div id="harvest-summary-title" class="font-bold text-sm text-white">لم تبدأ مهام اليوم بعد</div>
+                            <div id="harvest-summary-sub" class="text-xs text-emerald-200/75 mt-0.5">أضف مهامك اليومية لمتابعة الإنجاز</div>
+                        </div>
+                    </div>
+
+                    <!-- تفاصيل الأقسام الثلاثة -->
+                    <div id="harvest-content" class="space-y-3 text-sm"></div>
+                </section>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- التذييل -->
+    <footer class="text-center py-6 text-slate-400 text-xs border-t border-slate-200/70 mt-10">
+        تطبيق <span class="font-extrabold text-emerald-800">مُعين</span> لمتابعة حفظ ومراجعة القرآن الكريم
+    </footer>
+
+    <textarea id="clipboard-helper" class="sr-only" aria-hidden="true"></textarea>
+
+    <script>
+        (function () {
+            "use strict";
+
+            // =========================================================================
+            // 1. البيانات القرآنية الكاملة (114 سورة، 30 جزء، 240 ربع حزب)
+            // =========================================================================
+            const SURAHS = [
+                { num: 1, name: "الفاتحة", ayahs: 7 },
+                { num: 2, name: "البقرة", ayahs: 286 },
+                { num: 3, name: "آل عمران", ayahs: 200 },
+                { num: 4, name: "النساء", ayahs: 176 },
+                { num: 5, name: "المائدة", ayahs: 120 },
+                { num: 6, name: "الأنعام", ayahs: 165 },
+                { num: 7, name: "الأعراف", ayahs: 206 },
+                { num: 8, name: "الأنفال", ayahs: 75 },
+                { num: 9, name: "التوبة", ayahs: 129 },
+                { num: 10, name: "يونس", ayahs: 109 },
+                { num: 11, name: "هود", ayahs: 123 },
+                { num: 12, name: "يوسف", ayahs: 111 },
+                { num: 13, name: "الرعد", ayahs: 43 },
+                { num: 14, name: "إبراهيم", ayahs: 52 },
+                { num: 15, name: "الحجر", ayahs: 99 },
+                { num: 16, name: "النحل", ayahs: 128 },
+                { num: 17, name: "الإسراء", ayahs: 111 },
+                { num: 18, name: "الكهف", ayahs: 110 },
+                { num: 19, name: "مريم", ayahs: 98 },
+                { num: 20, name: "طه", ayahs: 135 },
+                { num: 21, name: "الأنبياء", ayahs: 112 },
+                { num: 22, name: "الحج", ayahs: 78 },
+                { num: 23, name: "المؤمنون", ayahs: 118 },
+                { num: 24, name: "النور", ayahs: 64 },
+                { num: 25, name: "الفرقان", ayahs: 77 },
+                { num: 26, name: "الشعراء", ayahs: 227 },
+                { num: 27, name: "النمل", ayahs: 93 },
+                { num: 28, name: "القصص", ayahs: 88 },
+                { num: 29, name: "العنكبوت", ayahs: 69 },
+                { num: 30, name: "الروم", ayahs: 60 },
+                { num: 31, name: "لقمان", ayahs: 34 },
+                { num: 32, name: "السجدة", ayahs: 30 },
+                { num: 33, name: "الأحزاب", ayahs: 73 },
+                { num: 34, name: "سبأ", ayahs: 54 },
+                { num: 35, name: "فاطر", ayahs: 45 },
+                { num: 36, name: "يس", ayahs: 83 },
+                { num: 37, name: "الصافات", ayahs: 182 },
+                { num: 38, name: "ص", ayahs: 88 },
+                { num: 39, name: "الزمر", ayahs: 75 },
+                { num: 40, name: "غافر", ayahs: 85 },
+                { num: 41, name: "فصلت", ayahs: 54 },
+                { num: 42, name: "الشورى", ayahs: 53 },
+                { num: 43, name: "الزخرف", ayahs: 89 },
+                { num: 44, name: "الدخان", ayahs: 59 },
+                { num: 45, name: "الجاثية", ayahs: 37 },
+                { num: 46, name: "الأحقاف", ayahs: 35 },
+                { num: 47, name: "محمد", ayahs: 38 },
+                { num: 48, name: "الفتح", ayahs: 29 },
+                { num: 49, name: "الحجرات", ayahs: 18 },
+                { num: 50, name: "ق", ayahs: 45 },
+                { num: 51, name: "الذاريات", ayahs: 60 },
+                { num: 52, name: "الطور", ayahs: 49 },
+                { num: 53, name: "النجم", ayahs: 62 },
+                { num: 54, name: "القمر", ayahs: 55 },
+                { num: 55, name: "الرحمن", ayahs: 78 },
+                { num: 56, name: "الواقعة", ayahs: 96 },
+                { num: 57, name: "الحديد", ayahs: 29 },
+                { num: 58, name: "المجادلة", ayahs: 22 },
+                { num: 59, name: "الحشر", ayahs: 24 },
+                { num: 60, name: "الممتحنة", ayahs: 13 },
+                { num: 61, name: "الصف", ayahs: 14 },
+                { num: 62, name: "الجمعة", ayahs: 11 },
+                { num: 63, name: "المنافقون", ayahs: 11 },
+                { num: 64, name: "التغابن", ayahs: 18 },
+                { num: 65, name: "الطلاق", ayahs: 12 },
+                { num: 66, name: "التحريم", ayahs: 12 },
+                { num: 67, name: "الملك", ayahs: 30 },
+                { num: 68, name: "القلم", ayahs: 52 },
+                { num: 69, name: "الحاقة", ayahs: 52 },
+                { num: 70, name: "المعارج", ayahs: 44 },
+                { num: 71, name: "نوح", ayahs: 28 },
+                { num: 72, name: "الجن", ayahs: 28 },
+                { num: 73, name: "المزمل", ayahs: 20 },
+                { num: 74, name: "المدثر", ayahs: 56 },
+                { num: 75, name: "القيامة", ayahs: 40 },
+                { num: 76, name: "الإنسان", ayahs: 31 },
+                { num: 77, name: "المرسلات", ayahs: 50 },
+                { num: 78, name: "النبأ", ayahs: 40 },
+                { num: 79, name: "النازعات", ayahs: 46 },
+                { num: 80, name: "عبس", ayahs: 42 },
+                { num: 81, name: "التكوير", ayahs: 29 },
+                { num: 82, name: "الانفطار", ayahs: 19 },
+                { num: 83, name: "المطففين", ayahs: 36 },
+                { num: 84, name: "الانشقاق", ayahs: 25 },
+                { num: 85, name: "البروج", ayahs: 22 },
+                { num: 86, name: "الطارق", ayahs: 17 },
+                { num: 87, name: "الأعلى", ayahs: 19 },
+                { num: 88, name: "الغاشية", ayahs: 26 },
+                { num: 89, name: "الفجر", ayahs: 30 },
+                { num: 90, name: "البلد", ayahs: 20 },
+                { num: 91, name: "الشمس", ayahs: 15 },
+                { num: 92, name: "الليل", ayahs: 21 },
+                { num: 93, name: "الضحى", ayahs: 11 },
+                { num: 94, name: "الشرح", ayahs: 8 },
+                { num: 95, name: "التين", ayahs: 8 },
+                { num: 96, name: "العلق", ayahs: 19 },
+                { num: 97, name: "القدر", ayahs: 5 },
+                { num: 98, name: "البينة", ayahs: 8 },
+                { num: 99, name: "الزلزلة", ayahs: 8 },
+                { num: 100, name: "العاديات", ayahs: 11 },
+                { num: 101, name: "القارعة", ayahs: 11 },
+                { num: 102, name: "التكاثر", ayahs: 8 },
+                { num: 103, name: "العصر", ayahs: 3 },
+                { num: 104, name: "الهمزة", ayahs: 9 },
+                { num: 105, name: "الفيل", ayahs: 5 },
+                { num: 106, name: "قريش", ayahs: 4 },
+                { num: 107, name: "الماعون", ayahs: 7 },
+                { num: 108, name: "الكوثر", ayahs: 3 },
+                { num: 109, name: "الكافرون", ayahs: 6 },
+                { num: 110, name: "النصر", ayahs: 3 },
+                { num: 111, name: "المسد", ayahs: 5 },
+                { num: 112, name: "الإخلاص", ayahs: 4 },
+                { num: 113, name: "الفلق", ayahs: 5 },
+                { num: 114, name: "الناس", ayahs: 6 }
+            ];
+
+            const JUZ_INFO = [
+                "آلم — الفاتحة 1",
+                "سيقول — البقرة 142",
+                "تلك الرسل — البقرة 253",
+                "لن تنالوا — آل عمران 93",
+                "والمحصنات — النساء 24",
+                "لا يحب الله — النساء 148",
+                "وإذا سمعوا — المائدة 82",
+                "ولو أننا — الأنعام 111",
+                "قال الملأ — الأعراف 88",
+                "واعلموا — الأنفال 41",
+                "يعتذرون — التوبة 93",
+                "وما من دابة — هود 6",
+                "وما أبرئ — يوسف 53",
+                "ربما — الحجر 1",
+                "سبحان الذي — الإسراء 1",
+                "قال ألم — الكهف 75",
+                "اقترب — الأنبياء 1",
+                "قد أفلح — المؤمنون 1",
+                "وقال الذين — الفرقان 21",
+                "أمن خلق — النمل 56",
+                "اتل ما أوحي — العنكبوت 46",
+                "ومن يقنت — الأحزاب 31",
+                "وما لي — يس 28",
+                "فمن أظلم — الزمر 32",
+                "إليه يرد — فصلت 47",
+                "حم — الأحقاف 1",
+                "قال فما خطبكم — الذاريات 31",
+                "قد سمع الله — المجادلة 1",
+                "تبارك الذي — الملك 1",
+                "عم يتساءلون — النبأ 1"
+            ];
+
+            // أرباع القرآن الكريم الـ 240 كاملة: [رقم_السورة, رقم_الآية, مطلع_الآية]
+            const RUB_RAW = [
+                [1,1,"بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ"],[2,26,"إِنَّ اللَّهَ لَا يَسْتَحْيِي أَنْ يَضْرِبَ مَثَلًا"],[2,44,"أَتَأْمُرُونَ النَّاسَ بِالْبِرِّ وَتَنْسَوْنَ أَنْفُسَكُمْ"],[2,60,"وَإِذِ اسْتَسْقَىٰ مُوسَىٰ لِقَوْمِهِ"],
+                [2,75,"أَفَتَطْمَعُونَ أَنْ يُؤْمِنُوا لَكُمْ"],[2,92,"وَلَقَدْ جَاءَكُمْ مُوسَىٰ بِالْبَيِّنَاتِ"],[2,106,"مَا نَنْسَخْ مِنْ آيَةٍ أَوْ نُنْسِهَا"],[2,124,"وَإِذِ ابْتَلَىٰ إِبْرَاهِيمَ رَبُّهُ بِكَلِمَاتٍ"],
+                [2,142,"سَيَقُولُ السُّفَهَاءُ مِنَ النَّاسِ"],[2,158,"إِنَّ الصَّفَا وَالْمَرْوَةَ مِنْ شَعَائِرِ اللَّهِ"],[2,177,"لَيْسَ الْبِرَّ أَنْ تُوَلُّوا وُجُوهَكُمْ"],[2,189,"يَسْأَلُونَكَ عَنِ الْأَهِلَّةِ"],
+                [2,203,"وَاذْكُرُوا اللَّهَ فِي أَيَّامٍ مَعْدُودَاتٍ"],[2,219,"يَسْأَلُونَكَ عَنِ الْخَمْرِ وَالْمَيْسِرِ"],[2,233,"وَالْوَالِدَاتُ يُرْضِعْنَ أَوْلَادَهُنَّ"],[2,243,"أَلَمْ تَرَ إِلَى الَّذِينَ خَرَجُوا مِنْ دِيَارِهِمْ"],
+                [2,253,"تِلْكَ الرُّسُلُ فَضَّلْنَا بَعْضَهُمْ عَلَىٰ بَعْضٍ"],[2,263,"قَوْلٌ مَعْرُوفٌ وَمَغْفِرَةٌ خَيْرٌ مِنْ صَدَقَةٍ"],[2,272,"لَيْسَ عَلَيْكَ هُدَاهُمْ وَلَٰكِنَّ اللَّهَ يَهْدِي"],[2,283,"وَإِنْ كُنْتُمْ عَلَىٰ سَفَرٍ وَلَمْ تَجِدُوا كَاتِبًا"],
+                [3,15,"قُلْ أَؤُنَبِّئُكُمْ بِخَيْرٍ مِنْ ذَٰلِكُمْ"],[3,33,"إِنَّ اللَّهَ اصْطَفَىٰ آدَمَ وَنُوحًا"],[3,52,"فَلَمَّا أَحَسَّ عِيسَىٰ مِنْهُمُ الْكُفْرَ"],[3,75,"وَمِنْ أَهْلِ الْكِتَابِ مَنْ إِنْ تَأْمَنْهُ بِقِنْطَارٍ"],
+                [3,93,"كُلُّ الطَّعَامِ كَانَ حِلًّا لِبَنِي إِسْرَائِيلَ"],[3,113,"لَيْسُوا سَوَاءً مِنْ أَهْلِ الْكِتَابِ أُمَّةٌ قَائِمَةٌ"],[3,133,"وَسَارِعُوا إِلَىٰ مَغْفِرَةٍ مِنْ رَبِّكُمْ"],[3,153,"إِذْ تُصْعِدُونَ وَلَا تَلْوُونَ عَلَىٰ أَحَدٍ"],
+                [3,171,"يَسْتَبْشِرُونَ بِنِعْمَةٍ مِنَ اللَّهِ وَفَضْلٍ"],[3,186,"لَتُبْلَوُنَّ فِي أَمْوَالِكُمْ وَأَنْفُسِكُمْ"],[4,1,"يَا أَيُّهَا النَّاسُ اتَّقُوا رَبَّكُمُ الَّذِي خَلَقَكُمْ"],[4,12,"وَلَكُمْ نِصْفُ مَا تَرَكَ أَزْوَاجُكُمْ"],
+                [4,24,"وَالْمُحْصَنَاتُ مِنَ النِّسَاءِ إِلَّا مَا مَلَكَتْ أَيْمَانُكُمْ"],[4,36,"وَاعْبُدُوا اللَّهَ وَلَا تُشْرِكُوا بِهِ شَيْئًا"],[4,58,"إِنَّ اللَّهَ يَأْمُرُكُمْ أَنْ تُؤَدُّوا الْأَمَانَاتِ"],[4,74,"فَلْيُقَاتِلْ فِي سَبِيلِ اللَّهِ الَّذِينَ يَشْرُونَ"],
+                [4,88,"فَمَا لَكُمْ فِي الْمُنَافِقِينَ فِئَتَيْنِ"],[4,100,"وَمَنْ يُهَاجِرْ فِي سَبِيلِ اللَّهِ يَجِدْ فِي الْأَرْضِ"],[4,114,"لَا خَيْرَ فِي كَثِيرٍ مِنْ نَجْوَاهُمْ"],[4,135,"يَا أَيُّهَا الَّذِينَ آمَنُوا كُونُوا قَوَّامِينَ بِالْقِسْطِ"],
+                [4,148,"لَا يُحِبُّ اللَّهُ الْجَهْرَ بِالسُّوءِ مِنَ الْقَوْلِ"],[4,163,"إِنَّا أَوْحَيْنَا إِلَيْكَ كَمَا أَوْحَيْنَا إِلَىٰ نُوحٍ"],[5,1,"يَا أَيُّهَا الَّذِينَ آمَنُوا أَوْفُوا بِالْعُقُودِ"],[5,12,"وَلَقَدْ أَخَذَ اللَّهُ مِيثَاقَ بَنِي إِسْرَائِيلَ"],
+                [5,27,"وَاتْلُ عَلَيْهِمْ نَبَأَ ابْنَيْ آدَمَ بِالْحَقِّ"],[5,41,"يَا أَيُّهَا الرَّسُولُ لَا يَحْزُنْكَ الَّذِينَ يُسَارِعُونَ"],[5,51,"يَا أَيُّهَا الَّذِينَ آمَنُوا لَا تَتَّخِذُوا الْيَهُودَ وَالنَّصَارَىٰ"],[5,67,"يَا أَيُّهَا الرَّسُولُ بَلِّغْ مَا أُنْزِلَ إِلَيْكَ"],
+                [5,82,"لَتَجِدَنَّ أَشَدَّ النَّاسِ عَدَاوَةً لِلَّذِينَ آمَنُوا"],[5,97,"جَعَلَ اللَّهُ الْكَعْبَةَ الْبَيْتَ الْحَرَامَ قِيَامًا"],[5,109,"يَوْمَ يَجْمَعُ اللَّهُ الرُّسُلَ فَيَقُولُ مَاذَا أُجِبْتُمْ"],[6,13,"وَلَهُ مَا سَكَنَ فِي اللَّيْلِ وَالنَّهَارِ"],
+                [6,36,"إِنَّمَا يَسْتَجِيبُ الَّذِينَ يَسْمَعُونَ"],[6,59,"وَعِنْدَهُ مَفَاتِحُ الْغَيْبِ لَا يَعْلَمُهَا إِلَّا هُوَ"],[6,74,"وَإِذْ قَالَ إِبْرَاهِيمُ لِأَبِيهِ آزَرَ"],[6,95,"إِنَّ اللَّهَ فَالِقُ الْحَبِّ وَالنَّوَىٰ"],
+                [6,111,"وَلَوْ أَنَّنَا نَزَّلْنَا إِلَيْهِمُ الْمَلَائِكَةَ"],[6,127,"لَهُمْ دَارُ السَّلَامِ عِنْدَ رَبِّهِمْ"],[6,141,"وَهُوَ الَّذِي أَنْشَأَ جَنَّاتٍ مَعْرُوشَاتٍ"],[6,151,"قُلْ تَعَالَوْا أَتْلُ مَا حَرَّمَ رَبُّكُمْ عَلَيْكُمْ"],
+                [7,1,"المص ۝ كِتَابٌ أُنْزِلَ إِلَيْكَ فَلَا يَكُنْ فِي صَدْرِكَ"],[7,31,"يَا بَنِي آدَمَ خُذُوا زِينَتَكُمْ عِنْدَ كُلِّ مَسْجِدٍ"],[7,47,"وَإِذَا صُرِفَتْ أَبْصَارُهُمْ تِلْقَاءَ أَصْحَابِ النَّارِ"],[7,65,"وَإِلَىٰ عَادٍ أَخَاهُمْ هُودًا"],
+                [7,88,"قَالَ الْمَلَأُ الَّذِينَ اسْتَكْبَرُوا مِنْ قَوْمِهِ"],[7,117,"وَأَوْحَيْنَا إِلَىٰ مُوسَىٰ أَنْ أَلْقِ عَصَاكَ"],[7,142,"وَوَاعَدْنَا مُوسَىٰ ثَلَاثِينَ لَيْلَةً"],[7,156,"وَاكْتُبْ لَنَا فِي هَٰذِهِ الدُّنْيَا حَسَنَةً"],
+                [7,171,"وَإِذْ نَتَقْنَا الْجَبَلَ فَوْقَهُمْ كَأَنَّهُ ظُلَّةٌ"],[7,189,"هُوَ الَّذِي خَلَقَكُمْ مِنْ نَفْسٍ وَاحِدَةٍ"],[8,1,"يَسْأَلُونَكَ عَنِ الْأَنْفَالِ"],[8,22,"إِنَّ شَرَّ الدَّوَابِّ عِنْدَ اللَّهِ الصُّمُّ الْبُكْمُ"],
+                [8,41,"وَاعْلَمُوا أَنَّمَا غَنِمْتُمْ مِنْ شَيْءٍ"],[8,61,"وَإِنْ جَنَحُوا لِلسَّلْمِ فَاجْنَحْ لَهَا"],[9,1,"بَرَاءَةٌ مِنَ اللَّهِ وَرَسُولِهِ"],[9,19,"أَجَعَلْتُمْ سِقَايَةَ الْحَاجِّ وَعِمَارَةَ الْمَسْجِدِ"],
+                [9,34,"يَا أَيُّهَا الَّذِينَ آمَنُوا إِنَّ كَثِيرًا مِنَ الْأَحْبَارِ"],[9,46,"وَلَوْ أَرَادُوا الْخُرُوجَ لَأَعَدُّوا لَهُ عُدَّةً"],[9,60,"إِنَّمَا الصَّدَقَاتُ لِلْفُقَرَاءِ وَالْمَسَاكِينِ"],[9,75,"وَمِنْهُمْ مَنْ عَاهَدَ اللَّهَ لَئِنْ آتَانَا مِنْ فَضْلِهِ"],
+                [9,93,"إِنَّمَا السَّبِيلُ عَلَى الَّذِينَ يَسْتَأْذِنُونَكَ"],[9,111,"إِنَّ اللَّهَ اشْتَرَىٰ مِنَ الْمُؤْمِنِينَ أَنْفُسَهُمْ"],[9,122,"وَمَا كَانَ الْمُؤْمِنُونَ لِيَنْفِرُوا كَافَّةً"],[10,11,"وَلَوْ يُعَجِّلُ اللَّهُ لِلنَّاسِ الشَّرَّ"],
+                [10,26,"لِلَّذِينَ أَحْسَنُوا الْحُسْنَىٰ وَزِيَادَةٌ"],[10,53,"وَيَسْتَنْبِئُونَكَ أَحَقٌّ هُوَ قُلْ إِي وَرَبِّي"],[10,71,"وَاتْلُ عَلَيْهِمْ نَبَأَ نُوحٍ إِذْ قَالَ لِقَوْمِهِ"],[10,90,"وَجَاوَزْنَا بِبَنِي إِسْرَائِيلَ الْبَحْرَ"],
+                [11,6,"وَمَا مِنْ دَابَّةٍ فِي الْأَرْضِ إِلَّا عَلَى اللَّهِ رِزْقُهَا"],[11,24,"مَثَلُ الْفَرِيقَيْنِ كَالْأَعْمَىٰ وَالْأَصَمِّ"],[11,41,"وَقَالَ ارْكَبُوا فِيهَا بِسْمِ اللَّهِ مَجْرَاهَا وَمُرْسَاهَا"],[11,61,"وَإِلَىٰ ثَمُودَ أَخَاهُمْ صَالِحًا"],
+                [11,84,"وَإِلَىٰ مَدْيَنَ أَخَاهُمْ شُعَيْبًا"],[11,108,"وَأَمَّا الَّذِينَ سُعِدُوا فَفِي الْجَنَّةِ"],[12,7,"لَقَدْ كَانَ فِي يُوسُفَ وَإِخْوَتِهِ آيَاتٌ"],[12,30,"وَقَالَ نِسْوَةٌ فِي الْمَدِينَةِ امْرَأَتُ الْعَزِيزِ"],
+                [12,53,"وَمَا أُبَرِّئُ نَفْسِي إِنَّ النَّفْسَ لَأَمَّارَةٌ بِالسُّوءِ"],[12,77,"قَالُوا إِنْ يَسْرِقْ فَقَدْ سَرَقَ أَخٌ لَهُ مِنْ قَبْلُ"],[12,101,"رَبِّ قَدْ آتَيْتَنِي مِنَ الْمُلْكِ وَعَلَّمْتَنِي"],[13,5,"وَإِنْ تَعْجَبْ فَعَجَبٌ قَوْلُهُمْ"],
+                [13,19,"أَفَمَنْ يَعْلَمُ أَنَّمَا أُنْزِلَ إِلَيْكَ مِنْ رَبِّكَ الْحَقُّ"],[13,35,"مَثَلُ الْجَنَّةِ الَّتِي وُعِدَ الْمُتَّقُونَ"],[14,10,"قَالَتْ رُسُلُهُمْ أَفِي اللَّهِ شَكٌّ فَاطِرِ السَّمَاوَاتِ"],[14,28,"أَلَمْ تَرَ إِلَى الَّذِينَ بَدَّلُوا نِعْمَتَ اللَّهِ كُفْرًا"],
+                [15,1,"الر ۚ تِلْكَ آيَاتُ الْكِتَابِ وَقُرْآنٍ مُبِينٍ"],[15,49,"نَبِّئْ عِبَادِي أَنِّي أَنَا الْغَفُورُ الرَّحِيمُ"],[16,1,"أَتَىٰ أَمْرُ اللَّهِ فَلَا تَسْتَعْجِلُوهُ"],[16,30,"وَقِيلَ لِلَّذِينَ اتَّقَوْا مَاذَا أَنْزَلَ رَبُّكُمْ"],
+                [16,51,"وَقَالَ اللَّهُ لَا تَتَّخِذُوا إِلَٰهَيْنِ اثْنَيْنِ"],[16,75,"ضَرَبَ اللَّهُ مَثَلًا عَبْدًا مَمْلُوكًا"],[16,90,"إِنَّ اللَّهَ يَأْمُرُ بِالْعَدْلِ وَالْإِحْسَانِ"],[16,111,"يَوْمَ تَأْتِي كُلُّ نَفْسٍ تُجَادِلُ عَنْ نَفْسِهَا"],
+                [17,1,"سُبْحَانَ الَّذِي أَسْرَىٰ بِعَبْدِهِ لَيْلًا"],[17,23,"وَقَضَىٰ رَبُّكَ أَلَّا تَعْبُدُوا إِلَّا إِيَّاهُ"],[17,50,"قُلْ كُونُوا حِجَارَةً أَوْ حَدِيدًا"],[17,70,"وَلَقَدْ كَرَّمْنَا بَنِي آدَمَ"],
+                [17,99,"أَوَلَمْ يَرَوْا أَنَّ اللَّهَ الَّذِي خَلَقَ السَّمَاوَاتِ"],[18,17,"وَتَرَى الشَّمْسَ إِذَا طَلَعَتْ تَزَاوَرُ عَنْ كَهْفِهِمْ"],[18,32,"وَاضْرِبْ لَهُمْ مَثَلًا رَجُلَيْنِ جَعَلْنَا لِأَحَدِهِمَا"],[18,51,"مَا أَشْهَدْتُهُمْ خَلْقَ السَّمَاوَاتِ وَالْأَرْضِ"],
+                [18,75,"قَالَ أَلَمْ أَقُلْ لَكَ إِنَّكَ لَنْ تَسْتَطِيعَ مَعِيَ صَبْرًا"],[18,99,"وَتَرَكْنَا بَعْضَهُمْ يَوْمَئِذٍ يَمُوجُ فِي بَعْضٍ"],[19,22,"فَحَمَلَتْهُ فَانْتَبَذَتْ بِهِ مَكَانًا قَصِيًّا"],[19,59,"فَخَلَفَ مِنْ بَعْدِهِمْ خَلْفٌ أَضَاعُوا الصَّلَاةَ"],
+                [20,1,"طه ۝ مَا أَنْزَلْنَا عَلَيْكَ الْقُرْآنَ لِتَشْقَىٰ"],[20,55,"مِنْهَا خَلَقْنَاكُمْ وَفِيهَا نُعِيدُكُمْ"],[20,83,"وَمَا أَعْجَلَكَ عَنْ قَوْمِكَ يَا مُوسَىٰ"],[20,111,"وَعَنَتِ الْوُجُوهُ لِلْحَيِّ الْقَيُّومِ"],
+                [21,1,"اقْتَرَبَ لِلنَّاسِ حِسَابُهُمْ وَهُمْ فِي غَفْلَةٍ"],[21,29,"وَمَنْ يَقُلْ مِنْهُمْ إِنِّي إِلَٰهٌ مِنْ دُونِهِ"],[21,51,"وَلَقَدْ آتَيْنَا إِبْرَاهِيمَ رُشْدَهُ مِنْ قَبْلُ"],[21,83,"وَأَيُّوبَ إِذْ نَادَىٰ رَبَّهُ أَنِّي مَسَّنِيَ الضُّرُّ"],
+                [22,1,"يَا أَيُّهَا النَّاسُ اتَّقُوا رَبَّكُمْ إِنَّ زَلْزَلَةَ السَّاعَةِ"],[22,19,"هَٰذَانِ خَصْمَانِ اخْتَصَمُوا فِي رَبِّهِمْ"],[22,38,"إِنَّ اللَّهَ يُدَافِعُ عَنِ الَّذِينَ آمَنُوا"],[22,60,"ذَٰلِكَ وَمَنْ عَاقَبَ بِمِثْلِ مَا عُوقِبَ بِهِ"],
+                [23,1,"قَدْ أَفْلَحَ الْمُؤْمِنُونَ"],[23,36,"هَيْهَاتَ هَيْهَاتَ لِمَا تُوعَدُونَ"],[23,75,"وَلَوْ رَحِمْنَاهُمْ وَكَشَفْنَا مَا بِهِمْ مِنْ ضُرٍّ"],[24,1,"سُورَةٌ أَنْزَلْنَاهَا وَفَرَضْنَاهَا"],
+                [24,21,"يَا أَيُّهَا الَّذِينَ آمَنُوا لَا تَتَّبِعُوا خُطُوَاتِ الشَّيْطَانِ"],[24,35,"اللَّهُ نُورُ السَّمَاوَاتِ وَالْأَرْضِ"],[24,53,"وَأَقْسَمُوا بِاللَّهِ جَهْدَ أَيْمَانِهِمْ لَئِنْ أَمَرْتَهُمْ"],[25,1,"تَبَارَكَ الَّذِي نَزَّلَ الْفُرْقَانَ عَلَىٰ عَبْدِهِ"],
+                [25,21,"وَقَالَ الَّذِينَ لَا يَرْجُونَ لِقَاءَنَا لَوْلَا أُنْزِلَ"],[25,53,"وَهُوَ الَّذِي مَرَجَ الْبَحْرَيْنِ هَٰذَا عَذْبٌ فُرَاتٌ"],[26,1,"طسم ۝ تِلْكَ آيَاتُ الْكِتَابِ الْمُبِينِ"],[26,52,"وَأَوْحَيْنَا إِلَىٰ مُوسَىٰ أَنْ أَسْرِ بِعِبَادِي"],
+                [26,111,"قَالُوا أَنُؤْمِنُ لَكَ وَاتَّبَعَكَ الْأَرْذَلُونَ"],[26,181,"أَوْفُوا الْكَيْلَ وَلَا تَكُونُوا مِنَ الْمُخْسِرِينَ"],[27,1,"طس ۚ تِلْكَ آيَاتُ الْقُرْآنِ وَكِتَابٍ مُبِينٍ"],[27,27,"قَالَ سَنَنْظُرُ أَصَدَقْتَ أَمْ كُنْتَ مِنَ الْكَاذِبِينَ"],
+                [27,56,"فَمَا كَانَ جَوَابَ قَوْمِهِ إِلَّا أَنْ قَالُوا أَخْرِجُوا"],[27,82,"وَإِذَا وَقَعَ الْقَوْلُ عَلَيْهِمْ أَخْرَجْنَا لَهُمْ دَابَّةً"],[28,12,"وَحَرَّمْنَا عَلَيْهِ الْمَرَاضِعَ مِنْ قَبْلُ"],[28,29,"فَلَمَّا قَضَىٰ مُوسَى الْأَجَلَ وَسَارَ بِأَهْلِهِ"],
+                [28,51,"وَلَقَدْ وَصَّلْنَا لَهُمُ الْقَوْلَ لَعَلَّهُمْ يَتَذَكَّرُونَ"],[28,76,"إِنَّ قَارُونَ كَانَ مِنْ قَوْمِ مُوسَىٰ فَبَغَىٰ عَلَيْهِمْ"],[29,1,"الم ۝ أَحَسِبَ النَّاسُ أَنْ يُتْرَكُوا أَنْ يَقُولُوا آمَنَّا"],[29,26,"فَآمَنَ لَهُ لُوطٌ ۘ وَقَالَ إِنِّي مُهَاجِرٌ إِلَىٰ رَبِّي"],
+                [29,46,"وَلَا تُجَادِلُوا أَهْلَ الْكِتَابِ إِلَّا بِالَّتِي هِيَ أَحْسَنُ"],[30,1,"الم ۝ غُلِبَتِ الرُّومُ"],[30,31,"مُنِيبِينَ إِلَيْهِ وَاتَّقُوهُ وَأَقِيمُوا الصَّلَاةَ"],[30,54,"اللَّهُ الَّذِي خَلَقَكُمْ مِنْ ضَعْفٍ"],
+                [31,22,"وَمَنْ يُسْلِمْ وَجْهَهُ إِلَى اللَّهِ وَهُوَ مُحْسِنٌ"],[32,11,"قُلْ يَتَوَفَّاكُمْ مَلَكُ الْمَوْتِ الَّذِي وُكِّلَ بِكُمْ"],[33,1,"يَا أَيُّهَا النَّبِيُّ اتَّقِ اللَّهَ وَلَا تُطِعِ الْكَافِرِينَ"],[33,18,"قَدْ يَعْلَمُ اللَّهُ الْمُعَوِّقِينَ مِنْكُمْ"],
+                [33,31,"وَمَنْ يَقْنُتْ مِنْكُنَّ لِلَّهِ وَرَسُولِهِ"],[33,51,"تُرْجِي مَنْ تَشَاءُ مِنْهُنَّ وَتُؤْوِي إِلَيْكَ"],[33,60,"لَئِنْ لَمْ يَنْتَهِ الْمُنَافِقُونَ وَالَّذِينَ فِي قُلُوبِهِمْ"],[34,10,"وَلَقَدْ آتَيْنَا دَاوُودَ مِنَّا فَضْلًا"],
+                [34,24,"قُلْ مَنْ يَرْزُقُكُمْ مِنَ السَّمَاوَاتِ وَالْأَرْضِ"],[34,46,"قُلْ إِنَّمَا أَعِظُكُمْ بِوَاحِدَةٍ أَنْ تَقُومُوا لِلَّهِ"],[35,15,"يَا أَيُّهَا النَّاسُ أَنْتُمُ الْفُقَرَاءُ إِلَى اللَّهِ"],[35,41,"إِنَّ اللَّهَ يُمْسِكُ السَّمَاوَاتِ وَالْأَرْضَ أَنْ تَزُولَا"],
+                [36,28,"وَمَا أَنْزَلْنَا عَلَىٰ قَوْمِهِ مِنْ بَعْدِهِ مِنْ جُنْدٍ"],[36,60,"أَلَمْ أَعْهَدْ إِلَيْكُمْ يَا بَنِي آدَمَ أَنْ لَا تَعْبُدُوا الشَّيْطَانَ"],[37,22,"احْشُرُوا الَّذِينَ ظَلَمُوا وَأَزْوَاجَهُمْ"],[37,83,"وَإِنَّ مِنْ شِيعَتِهِ لَإِبْرَاهِيمَ"],
+                [37,145,"فَنَبَذْنَاهُ بِالْعَرَاءِ وَهُوَ سَقِيمٌ"],[38,21,"وَهَلْ أَتَاكَ نَبَأُ الْخَصْمِ إِذْ تَسَوَّرُوا الْمِحْرَابَ"],[38,52,"وَعِنْدَهُمْ قَاصِرَاتُ الطَّرْفِ أَتْرَابٌ"],[39,8,"وَإِذَا مَسَّ الْإِنْسَانَ ضُرٌّ دَعَا رَبَّهُ مُنِيبًا"],
+                [39,32,"فَمَنْ أَظْلَمُ مِمَّنْ كَذَبَ عَلَى اللَّهِ وَكَذَّبَ بِالصِّدْقِ"],[39,53,"قُلْ يَا عِبَادِيَ الَّذِينَ أَسْرَفُوا عَلَىٰ أَنْفُسِهِمْ"],[40,1,"حم ۝ تَنْزِيلُ الْكِتَابِ مِنَ اللَّهِ الْعَزِيزِ الْعَلِيمِ"],[40,21,"أَوَلَمْ يَسِيرُوا فِي الْأَرْضِ فَيَنْظُرُوا كَيْفَ كَانَ"],
+                [40,41,"وَيَا قَوْمِ مَا لِي أَدْعُوكُمْ إِلَى النَّجَاةِ"],[40,66,"قُلْ إِنِّي نُهِيتُ أَنْ أَعْبُدَ الَّذِينَ تَدْعُونَ"],[41,9,"قُلْ أَئِنَّكُمْ لَتَكْفُرُونَ بِالَّذِي خَلَقَ الْأَرْضَ"],[41,25,"وَقَيَّضْنَا لَهُمْ قُرَنَاءَ فَزَيَّنُوا لَهُمْ"],
+                [41,47,"إِلَيْهِ يُرَدُّ عِلْمُ السَّاعَةِ"],[42,13,"شَرَعَ لَكُمْ مِنَ الدِّينِ مَا وَصَّىٰ بِهِ نُوحًا"],[42,27,"وَلَوْ بَسَطَ اللَّهُ الرِّزْقَ لِعِبَادِهِ لَبَغَوْا"],[42,51,"وَمَا كَانَ لِبَشَرٍ أَنْ يُكَلِّمَهُ اللَّهُ إِلَّا وَحْيًا"],
+                [43,24,"قَالَ أَوَلَوْ جِئْتُكُمْ بِأَهْدَىٰ مِمَّا وَجَدْتُمْ عَلَيْهِ"],[43,57,"وَلَمَّا ضُرِبَ ابْنُ مَرْيَمَ مَثَلًا إِذَا قَوْمُكَ"],[44,17,"وَلَقَدْ فَتَنَّا قَبْلَهُمْ قَوْمَ فِرْعَوْنَ"],[45,12,"اللَّهُ الَّذِي سَخَّرَ لَكُمُ الْبَحْرَ لِتَجْرِيَ الْفُلْكُ"],
+                [46,1,"حم ۝ تَنْزِيلُ الْكِتَابِ مِنَ اللَّهِ الْعَزِيزِ الْحَكِيمِ"],[46,21,"وَاذْكُرْ أَخَا عَادٍ إِذْ أَنْذَرَ قَوْمَهُ بِالْأَحْقَافِ"],[47,10,"أَفَلَمْ يَسِيرُوا فِي الْأَرْضِ فَيَنْظُرُوا كَيْفَ كَانَ"],[47,33,"يَا أَيُّهَا الَّذِينَ آمَنُوا أَطِيعُوا اللَّهَ وَأَطِيعُوا الرَّسُولَ"],
+                [48,18,"لَقَدْ رَضِيَ اللَّهُ عَنِ الْمُؤْمِنِينَ إِذْ يُبَايِعُونَكَ"],[49,1,"يَا أَيُّهَا الَّذِينَ آمَنُوا لَا تُقَدِّمُوا بَيْنَ يَدَيِ اللَّهِ"],[49,14,"قَالَتِ الْأَعْرَابُ آمَنَّا قُلْ لَمْ تُؤْمِنُوا"],[50,27,"قَالَ قَرِينُهُ رَبَّنَا مَا أَطْغَيْتُهُ"],
+                [51,31,"قَالَ فَمَا خَطْبُكُمْ أَيُّهَا الْمُرْسَلُونَ"],[52,24,"وَيَطُوفُ عَلَيْهِمْ غِلْمَانٌ لَهُمْ كَأَنَّهُمْ لُؤْلُؤٌ"],[53,26,"وَكَمْ مِنْ مَلَكٍ فِي السَّمَاوَاتِ لَا تُغْنِي شَفَاعَتُهُمْ"],[54,9,"كَذَّبَتْ قَبْلَهُمْ قَوْمُ نُوحٍ فَكَذَّبُوا عَبْدَنَا"],
+                [55,1,"الرَّحْمَٰنُ ۝ عَلَّمَ الْقُرْآنَ"],[56,1,"إِذَا وَقَعَتِ الْوَاقِعَةُ"],[56,75,"فَلَا أُقْسِمُ بِمَوَاقِعِ النُّجُومِ"],[57,16,"أَلَمْ يَأْنِ لِلَّذِينَ آمَنُوا أَنْ تَخْشَعَ قُلُوبُهُمْ"],
+                [58,1,"قَدْ سَمِعَ اللَّهُ قَوْلَ الَّتِي تُجَادِلُكَ فِي زَوْجِهَا"],[58,14,"أَلَمْ تَرَ إِلَى الَّذِينَ تَوَلَّوْا قَوْمًا غَضِبَ اللَّهُ عَلَيْهِمْ"],[59,11,"أَلَمْ تَرَ إِلَى الَّذِينَ نَافَقُوا يَقُولُونَ لِإِخْوَانِهِمُ"],[60,7,"عَسَى اللَّهُ أَنْ يَجْعَلَ بَيْنَكُمْ وَبَيْنَ الَّذِينَ عَادَيْتُمْ"],
+                [62,1,"يُسَبِّحُ لِلَّهِ مَا فِي السَّمَاوَاتِ وَمَا فِي الْأَرْضِ"],[63,4,"وَإِذَا رَأَيْتَهُمْ تُعْجِبُكَ أَجْسَامُهُمْ"],[65,1,"يَا أَيُّهَا النَّبِيُّ إِذَا طَلَّقْتُمُ النِّسَاءَ فَطَلِّقُوهُنَّ"],[66,1,"يَا أَيُّهَا النَّبِيُّ لِمَ تُحَرِّمُ مَا أَحَلَّ اللَّهُ لَكَ"],
+                [67,1,"تَبَارَكَ الَّذِي بِيَدِهِ الْمُلْكُ وَهُوَ عَلَىٰ كُلِّ شَيْءٍ قَدِيرٌ"],[68,1,"ن ۚ وَالْقَلَمِ وَمَا يَسْطُرُونَ"],[69,1,"الْحَاقَّةُ ۝ مَا الْحَاقَّةُ"],[70,19,"إِنَّ الْإِنْسَانَ خُلِقَ هَلُوعًا"],
+                [72,1,"قُلْ أُوحِيَ إِلَيَّ أَنَّهُ اسْتَمَعَ نَفَرٌ مِنَ الْجِنِّ"],[73,20,"إِنَّ رَبَّكَ يَعْلَمُ أَنَّكَ تَقُومُ أَدْنَىٰ مِنْ ثُلُثَيِ اللَّيْلِ"],[75,1,"لَا أُقْسِمُ بِيَوْمِ الْقِيَامَةِ"],[76,19,"وَيَطُوفُ عَلَيْهِمْ وِلْدَانٌ مُخَلَّدُونَ"],
+                [78,1,"عَمَّ يَتَسَاءَلُونَ"],[80,1,"عَبَسَ وَتَوَلَّىٰ"],[82,1,"إِذَا السَّمَاءُ انْفَطَرَتْ"],[84,1,"إِذَا السَّمَاءُ انْشَقَّتْ"],
+                [87,1,"سَبِّحِ اسْمَ رَبِّكَ الْأَعْلَى"],[90,1,"لَا أُقْسِمُ بِهَٰذَا الْبَلَدِ"],[94,1,"أَلَمْ نَشْرَحْ لَكَ صَدْرَكَ"],[100,9,"أَفَلَا يَعْلَمُ إِذَا بُعْثِرَ مَا فِي الْقُبُورِ"]
+            ];
+
+            // بناء مصفوفة الأرباع الـ 240 المهيكلة
+            const RUB_LIST = RUB_RAW.map((item, idx) => {
+                const rubNum = idx + 1;
+                const surahObj = SURAHS[item[0] - 1];
+                const surahName = surahObj ? surahObj.name : "";
+                const ayahNum = item[1];
+                const ayahText = item[2];
+                const hizbNum = Math.ceil(rubNum / 4);
+                const juzNum = Math.ceil(rubNum / 8);
+                const optionLabel = `ربع ${rubNum} — سورة ${surahName} (آية ${ayahNum}): ${ayahText}`;
+                return {
+                    rubNum,
+                    surahName,
+                    ayahNum,
+                    ayahText,
+                    hizbNum,
+                    juzNum,
+                    optionLabel
+                };
+            });
+
+            const TASK_TYPES = {
+                reading: {
+                    label: "قراءة الورد اليومي",
+                    shortLabel: "قراءة",
+                    badgeClass: "bg-emerald-100 text-emerald-900 border-emerald-200",
+                    icon: "📖"
+                },
+                review: {
+                    label: "مراجعة الورد اليومي",
+                    shortLabel: "مراجعة",
+                    badgeClass: "bg-sky-100 text-sky-900 border-sky-200",
+                    icon: "🔄"
+                },
+                memorization: {
+                    label: "مقدار الحفظ اليومي",
+                    shortLabel: "حفظ",
+                    badgeClass: "bg-amber-100 text-amber-900 border-amber-200",
+                    icon: "✨"
+                }
+            };
+
+            // =========================================================================
+            // 2. حالة التطبيق والتخزين المحلي
+            // =========================================================================
+            const STORAGE_KEY = "mueen_quran_tasks_v3";
+            let store = {};
+            let selectedDate = getLocalTodayISO();
+            let activeTaskType = "reading";
+            let activeScopeType = "juz";
+            let activeFilter = "all";
+            let pendingDeleteId = null;
+            let draggedTaskId = null;
+
+            function getLocalTodayISO() {
+                const now = new Date();
+                const y = now.getFullYear();
+                const m = String(now.getMonth() + 1).padStart(2, "0");
+                const d = String(now.getDate()).padStart(2, "0");
+                return `${y}-${m}-${d}`;
+            }
+
+            function formatArabicDate(isoDate) {
+                const parts = isoDate.split("-").map(Number);
+                const dt = new Date(parts[0], parts[1] - 1, parts[2]);
+                const todayIso = getLocalTodayISO();
+                const formatted = dt.toLocaleDateString("ar-EG", {
+                    weekday: "long",
+                    year: "numeric",
+                    month: "long",
+                    day: "numeric"
+                });
+                return isoDate === todayIso ? `اليوم • ${formatted}` : formatted;
+            }
+
+            function loadStore() {
+                try {
+                    const raw = localStorage.getItem(STORAGE_KEY);
+                    if (raw) {
+                        const parsed = JSON.parse(raw);
+                        if (parsed && typeof parsed === "object") {
+                            store = parsed;
+                        }
+                    }
+                } catch (err) {
+                    console.error("Failed to load localStorage:", err);
+                    store = {};
+                }
+            }
+
+            function saveStore() {
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+                } catch (err) {
+                    console.error("Failed to save localStorage:", err);
+                }
+            }
+
+            function getDayTasks(dateStr) {
+                if (!Array.isArray(store[dateStr])) {
+                    store[dateStr] = [];
+                }
+                return store[dateStr];
+            }
+
+            // =========================================================================
+            // 3. الإشعارات (Toast)
+            // =========================================================================
+            let toastTimer = null;
+            function showToast(message, isError = false) {
+                const toast = document.getElementById("toast");
+                const box = document.getElementById("toast-box");
+                const msgEl = document.getElementById("toast-msg");
+
+                msgEl.textContent = message;
+                if (isError) {
+                    box.className = "bg-red-800 text-white px-5 py-3 rounded-2xl shadow-2xl flex items-center gap-3 border border-red-600";
+                } else {
+                    box.className = "bg-emerald-900 text-white px-5 py-3 rounded-2xl shadow-2xl flex items-center gap-3 border border-emerald-700";
+                }
+
+                toast.classList.remove("translate-y-24", "opacity-0");
+                if (toastTimer) clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => {
+                    toast.classList.add("translate-y-24", "opacity-0");
+                }, 2800);
+            }
+
+            // =========================================================================
+            // 4. تعبئة القوائم المنسدلة (الجزء، الحزب، الربع، السورة)
+            // =========================================================================
+            function populateJuzSelect() {
+                const sel = document.getElementById("select-juz");
+                sel.innerHTML = "";
+                for (let i = 1; i <= 30; i++) {
+                    const opt = document.createElement("option");
+                    opt.value = String(i);
+                    opt.textContent = `الجزء ${i} (${JUZ_INFO[i - 1]})`;
+                    sel.appendChild(opt);
+                }
+            }
+
+            function populateHizbSelect() {
+                const sel = document.getElementById("select-hizb");
+                sel.innerHTML = "";
+                for (let i = 1; i <= 60; i++) {
+                    const juzNum = Math.ceil(i / 2);
+                    const opt = document.createElement("option");
+                    opt.value = String(i);
+                    opt.textContent = `الحزب ${i} — الجزء ${juzNum}`;
+                    sel.appendChild(opt);
+                }
+            }
+
+            function populateRubSelect(filterQuery = "") {
+                const sel = document.getElementById("select-rub");
+                const prevVal = sel.value;
+                sel.innerHTML = "";
+
+                const q = filterQuery.trim();
+                const matches = q
+                    ? RUB_LIST.filter(r =>
+                        r.optionLabel.includes(q) ||
+                        String(r.rubNum) === q ||
+                        r.surahName.includes(q)
+                    )
+                    : RUB_LIST;
+
+                if (matches.length === 0) {
+                    const opt = document.createElement("option");
+                    opt.value = "";
+                    opt.textContent = "لا توجد نتائج مطابقة للبحث";
+                    sel.appendChild(opt);
+                    updateRubPreviewCard();
+                    return;
+                }
+
+                matches.forEach(r => {
+                    const opt = document.createElement("option");
+                    opt.value = String(r.rubNum);
+                    opt.textContent = r.optionLabel;
+                    sel.appendChild(opt);
+                });
+
+                if (prevVal && matches.some(r => String(r.rubNum) === prevVal)) {
+                    sel.value = prevVal;
+                }
+                updateRubPreviewCard();
+            }
+
+            function updateRubPreviewCard() {
+                const sel = document.getElementById("select-rub");
+                const card = document.getElementById("rub-preview-card");
+                const rubNum = Number(sel.value);
+                const item = RUB_LIST.find(r => r.rubNum === rubNum);
+
+                if (!item) {
+                    card.innerHTML = `<div class="text-xs text-slate-500 text-center py-1">اختر ربعاً لعرض مطلع الآية وتفاصيله</div>`;
+                    return;
+                }
+
+                card.innerHTML = `
+                    <div class="flex flex-wrap items-center justify-between gap-1 text-[11px] font-extrabold text-emerald-800 mb-1.5">
+                        <span class="bg-white px-2 py-0.5 rounded-lg border border-emerald-200">الربع ${item.rubNum} • الحزب ${item.hizbNum} • الجزء ${item.juzNum}</span>
+                        <span class="text-amber-700">سورة ${item.surahName} — آية ${item.ayahNum}</span>
+                    </div>
+                    <div class="font-quran text-lg sm:text-xl text-emerald-950 leading-relaxed pt-1 border-t border-emerald-200/60">
+                        «${item.ayahText}»
+                    </div>
+                `;
+            }
+
+            function populateSurahSelect(filterQuery = "") {
+                const sel = document.getElementById("select-surah");
+                const prevVal = sel.value;
+                sel.innerHTML = "";
+
+                const q = filterQuery.trim();
+                const matches = q
+                    ? SURAHS.filter(s => s.name.includes(q) || String(s.num) === q)
+                    : SURAHS;
+
+                if (matches.length === 0) {
+                    const opt = document.createElement("option");
+                    opt.value = "";
+                    opt.textContent = "لا توجد سورة مطابقة للبحث";
+                    sel.appendChild(opt);
+                    return;
+                }
+
+                matches.forEach(s => {
+                    const opt = document.createElement("option");
+                    opt.value = String(s.num);
+                    opt.textContent = `${s.num}. سورة ${s.name} (${s.ayahs} آية)`;
+                    sel.appendChild(opt);
+                });
+
+                if (prevVal && matches.some(s => String(s.num) === prevVal)) {
+                    sel.value = prevVal;
+                }
+            }
+
+            // =========================================================================
+            // 5. التبديل بين نوع المهمة ونوع النطاق
+            // =========================================================================
+            function selectTaskType(typeKey) {
+                activeTaskType = typeKey;
+                document.querySelectorAll(".type-btn").forEach(btn => {
+                    const isSelected = btn.dataset.type === typeKey;
+                    const checkSpan = btn.querySelector(".type-check");
+                    if (isSelected) {
+                        btn.classList.remove("border-slate-200/80", "bg-slate-50/60", "text-slate-700");
+                        if (typeKey === "reading") {
+                            btn.classList.add("border-emerald-600", "bg-emerald-50/80", "text-emerald-950");
+                        } else if (typeKey === "review") {
+                            btn.classList.add("border-sky-600", "bg-sky-50/80", "text-sky-950");
+                        } else {
+                            btn.classList.add("border-amber-500", "bg-amber-50/80", "text-amber-950");
+                        }
+                        if (checkSpan) checkSpan.classList.remove("hidden");
+                    } else {
+                        btn.classList.remove(
+                            "border-emerald-600", "bg-emerald-50/80", "text-emerald-950",
+                            "border-sky-600", "bg-sky-50/80", "text-sky-950",
+                            "border-amber-500", "bg-amber-50/80", "text-amber-950"
+                        );
+                        btn.classList.add("border-slate-200/80", "bg-slate-50/60", "text-slate-700");
+                        if (checkSpan) checkSpan.classList.add("hidden");
+                    }
+                });
+            }
+
+            function selectScopeType(scopeKey) {
+                activeScopeType = scopeKey;
+                document.querySelectorAll(".scope-tab").forEach(tab => {
+                    const isSelected = tab.dataset.scope === scopeKey;
+                    if (isSelected) {
+                        tab.classList.add("bg-white", "text-emerald-800", "shadow-xs", "font-extrabold");
+                        tab.classList.remove("text-slate-600", "font-bold");
+                    } else {
+                        tab.classList.remove("bg-white", "text-emerald-800", "shadow-xs", "font-extrabold");
+                        tab.classList.add("text-slate-600", "font-bold");
+                    }
+                });
+
+                document.querySelectorAll(".scope-panel").forEach(panel => {
+                    panel.classList.add("hidden");
+                });
+                const targetPanel = document.getElementById(`panel-${scopeKey}`);
+                if (targetPanel) targetPanel.classList.remove("hidden");
+            }
+
+            function resetTaskForm() {
+                document.getElementById("edit-task-id").value = "";
+                document.getElementById("task-note").value = "";
+                document.getElementById("search-rub").value = "";
+                document.getElementById("search-surah").value = "";
+                populateRubSelect("");
+                populateSurahSelect("");
+
+                document.getElementById("form-heading-text").textContent = "إضافة مهمة جديدة";
+                document.getElementById("submit-btn-text").textContent = "إضافة المهمة";
+                document.getElementById("cancel-edit-btn").classList.add("hidden");
+
+                selectTaskType("reading");
+                selectScopeType("juz");
+            }
+
+            // =========================================================================
+            // 6. إضافة / تعديل / حذف / إنجاز المهام
+            // =========================================================================
+            function handleTaskFormSubmit(e) {
+                e.preventDefault();
+
+                const editId = document.getElementById("edit-task-id").value;
+                const note = document.getElementById("task-note").value.trim();
+
+                let scopeValue = "";
+                let primaryTitle = "";
+                let secondaryText = "";
+
+                if (activeScopeType === "juz") {
+                    const num = Number(document.getElementById("select-juz").value);
+                    if (!num) {
+                        showToast("يرجى اختيار الجزء أولاً", true);
+                        return;
+                    }
+                    scopeValue = String(num);
+                    primaryTitle = `الجزء ${num}`;
+                    secondaryText = JUZ_INFO[num - 1] || "";
+                } else if (activeScopeType === "hizb") {
+                    const num = Number(document.getElementById("select-hizb").value);
+                    if (!num) {
+                        showToast("يرجى اختيار الحزب أولاً", true);
+                        return;
+                    }
+                    const juzNum = Math.ceil(num / 2);
+                    scopeValue = String(num);
+                    primaryTitle = `الحزب ${num}`;
+                    secondaryText = `الجزء ${juzNum}`;
+                } else if (activeScopeType === "rub") {
+                    const num = Number(document.getElementById("select-rub").value);
+                    const rubObj = RUB_LIST.find(r => r.rubNum === num);
+                    if (!rubObj) {
+                        showToast("يرجى اختيار ربع صحيح من القائمة", true);
+                        return;
+                    }
+                    scopeValue = String(rubObj.rubNum);
+                    primaryTitle = `الربع ${rubObj.rubNum} • سورة ${rubObj.surahName} • آية ${rubObj.ayahNum}`;
+                    secondaryText = rubObj.ayahText;
+                } else if (activeScopeType === "surah") {
+                    const num = Number(document.getElementById("select-surah").value);
+                    const surahObj = SURAHS.find(s => s.num === num);
+                    if (!surahObj) {
+                        showToast("يرجى اختيار سورة صحيحة من القائمة", true);
+                        return;
+                    }
+                    scopeValue = String(surahObj.num);
+                    primaryTitle = `سورة ${surahObj.name}`;
+                    secondaryText = `${surahObj.ayahs} آية`;
+                }
+
+                const tasks = getDayTasks(selectedDate);
+
+                if (editId) {
+                    const task = tasks.find(t => t.id === editId);
+                    if (task) {
+                        task.type = activeTaskType;
+                        task.scope = activeScopeType;
+                        task.scopeValue = scopeValue;
+                        task.primaryTitle = primaryTitle;
+                        task.secondaryText = secondaryText;
+                        task.note = note;
+                        showToast("تم حفظ تعديلات المهمة بنجاح");
+                    }
+                } else {
+                    const newTask = {
+                        id: "t_" + Date.now() + "_" + Math.floor(Math.random() * 10000),
+                        type: activeTaskType,
+                        scope: activeScopeType,
+                        scopeValue,
+                        primaryTitle,
+                        secondaryText,
+                        note,
+                        completed: false
+                    };
+                    tasks.push(newTask);
+                    showToast("تمت إضافة المهمة إلى جدول اليوم");
+                }
+
+                saveStore();
+                resetTaskForm();
+                renderAll();
+            }
+
+            function beginEditTask(taskId) {
+                const tasks = getDayTasks(selectedDate);
+                const task = tasks.find(t => t.id === taskId);
+                if (!task) return;
+
+                document.getElementById("edit-task-id").value = task.id;
+                selectTaskType(task.type);
+                selectScopeType(task.scope);
+
+                if (task.scope === "juz") {
+                    document.getElementById("select-juz").value = task.scopeValue;
+                } else if (task.scope === "hizb") {
+                    document.getElementById("select-hizb").value = task.scopeValue;
+                } else if (task.scope === "rub") {
+                    document.getElementById("search-rub").value = "";
+                    populateRubSelect("");
+                    document.getElementById("select-rub").value = task.scopeValue;
+                    updateRubPreviewCard();
+                } else if (task.scope === "surah") {
+                    document.getElementById("search-surah").value = "";
+                    populateSurahSelect("");
+                    document.getElementById("select-surah").value = task.scopeValue;
+                }
+
+                document.getElementById("task-note").value = task.note || "";
+                document.getElementById("form-heading-text").textContent = "تعديل المهمة";
+                document.getElementById("submit-btn-text").textContent = "حفظ التعديل";
+                document.getElementById("cancel-edit-btn").classList.remove("hidden");
+
+                document.getElementById("task-form").scrollIntoView({ behavior: "smooth", block: "nearest" });
+            }
+
+            function toggleTaskComplete(taskId) {
+                const tasks = getDayTasks(selectedDate);
+                const task = tasks.find(t => t.id === taskId);
+                if (!task) return;
+                task.completed = !task.completed;
+                saveStore();
+                renderAll();
+                if (task.completed) {
+                    showToast("تقبل الله طاعتك! تم إنجاز المهمة");
+                }
+            }
+
+            function openDeleteConfirm(taskId) {
+                pendingDeleteId = taskId;
+                const modal = document.getElementById("delete-modal");
+                modal.classList.remove("hidden");
+                modal.classList.add("flex");
+            }
+
+            function closeDeleteConfirm() {
+                pendingDeleteId = null;
+                const modal = document.getElementById("delete-modal");
+                modal.classList.add("hidden");
+                modal.classList.remove("flex");
+            }
+
+            function executeDeleteTask() {
+                if (!pendingDeleteId) return;
+                const tasks = getDayTasks(selectedDate);
+                store[selectedDate] = tasks.filter(t => t.id !== pendingDeleteId);
+
+                if (document.getElementById("edit-task-id").value === pendingDeleteId) {
+                    resetTaskForm();
+                }
+
+                saveStore();
+                closeDeleteConfirm();
+                renderAll();
+                showToast("تم حذف المهمة");
+            }
+
+            // =========================================================================
+            // 7. إعادة ترتيب المهام (أسهم التحريك + السحب والإفلات)
+            // =========================================================================
+            function taskMatchesFilter(task) {
+                if (activeFilter === "all") return true;
+                if (activeFilter === "completed") return task.completed;
+                if (activeFilter === "pending") return !task.completed;
+                return task.type === activeFilter;
+            }
+
+            function moveTaskOrder(taskId, direction) {
+                const tasks = getDayTasks(selectedDate);
+                const idx = tasks.findIndex(t => t.id === taskId);
+                if (idx === -1) return;
+
+                let swapIdx = -1;
+                if (direction === "up") {
+                    for (let i = idx - 1; i >= 0; i--) {
+                        if (taskMatchesFilter(tasks[i])) {
+                            swapIdx = i;
+                            break;
+                        }
+                    }
+                } else if (direction === "down") {
+                    for (let i = idx + 1; i < tasks.length; i++) {
+                        if (taskMatchesFilter(tasks[i])) {
+                            swapIdx = i;
+                            break;
+                        }
+                    }
+                }
+
+                if (swapIdx === -1) return;
+                const [item] = tasks.splice(idx, 1);
+                tasks.splice(swapIdx, 0, item);
+
+                saveStore();
+                renderAll();
+            }
+
+            function reorderTasksByDrop(sourceId, targetId) {
+                if (!sourceId || !targetId || sourceId === targetId) return;
+                const tasks = getDayTasks(selectedDate);
+                const fromIdx = tasks.findIndex(t => t.id === sourceId);
+                const toIdx = tasks.findIndex(t => t.id === targetId);
+                if (fromIdx === -1 || toIdx === -1) return;
+
+                const [moved] = tasks.splice(fromIdx, 1);
+                tasks.splice(toIdx, 0, moved);
+                saveStore();
+                renderAll();
+                showToast("تم تحديث ترتيب المهام");
+            }
+
+            // =========================================================================
+            // 8. بناء واجهة المهام والإحصائيات وحصاد اليوم (DOM آمن 100%)
+            // =========================================================================
+            function renderStatsAndHarvest() {
+                const tasks = getDayTasks(selectedDate);
+                const total = tasks.length;
+                const completed = tasks.filter(t => t.completed).length;
+                const remaining = total - completed;
+                const percent = total === 0 ? 0 : Math.round((completed / total) * 100);
+
+                // شريط الترويسة
+                document.getElementById("stat-total").textContent = String(total);
+                document.getElementById("stat-completed").textContent = String(completed);
+                document.getElementById("stat-remaining").textContent = String(remaining);
+                document.getElementById("stat-percent-text").textContent = `${percent}%`;
+                document.getElementById("stat-progress-bar").style.width = `${percent}%`;
+
+                // حلقة الحصاد
+                document.getElementById("harvest-ring").setAttribute("stroke-dasharray", `${percent}, 100`);
+                document.getElementById("harvest-ring-text").textContent = `${percent}%`;
+
+                const summaryTitle = document.getElementById("harvest-summary-title");
+                const summarySub = document.getElementById("harvest-summary-sub");
+                if (total === 0) {
+                    summaryTitle.textContent = "لم تبدأ مهام اليوم بعد";
+                    summarySub.textContent = "أضف مهام القراءة والمراجعة والحفظ لمتابعة إنجازك";
+                } else if (completed === total) {
+                    summaryTitle.textContent = "ما شاء الله! أتممت جميع مهام اليوم بالكامل";
+                    summarySub.textContent = `تم إنجاز ${completed} من أصل ${total} مهام بنجاح`;
+                } else {
+                    summaryTitle.textContent = `أنجزت ${completed} من أصل ${total} مهام اليوم`;
+                    summarySub.textContent = `متبقي لك ${remaining} مهام لإتمام ورد اليوم`;
+                }
+
+                // تفاصيل الأقسام الثلاثة في الحصاد
+                const harvestContainer = document.getElementById("harvest-content");
+                harvestContainer.innerHTML = "";
+
+                if (total === 0) {
+                    const emptyBox = document.createElement("div");
+                    emptyBox.className = "bg-emerald-950/50 rounded-2xl p-4 text-emerald-200/70 text-center border border-emerald-800/60 text-xs";
+                    emptyBox.textContent = "ستظهر هنا خلاصة إنجازك اليومي مقسمة إلى: قراءة الورد، مراجعة الورد، ومقدار الحفظ.";
+                    harvestContainer.appendChild(emptyBox);
+                    return;
+                }
+
+                ["reading", "review", "memorization"].forEach(catKey => {
+                    const catTasks = tasks.filter(t => t.type === catKey);
+                    const info = TASK_TYPES[catKey];
+                    const doneList = catTasks.filter(t => t.completed);
+                    const pendingList = catTasks.filter(t => !t.completed);
+
+                    const box = document.createElement("div");
+                    box.className = "bg-emerald-950/50 rounded-2xl p-4 border border-emerald-800/70";
+
+                    const headerRow = document.createElement("div");
+                    headerRow.className = "flex items-center justify-between mb-2";
+
+                    const titleSpan = document.createElement("span");
+                    titleSpan.className = "font-bold text-amber-200 flex items-center gap-2";
+                    titleSpan.textContent = `${info.icon} ${info.label}`;
+
+                    const countBadge = document.createElement("span");
+                    countBadge.className = "text-xs bg-emerald-900 px-2.5 py-0.5 rounded-full text-emerald-200 font-bold";
+                    countBadge.textContent = `أُنجز ${doneList.length} من ${catTasks.length}`;
+
+                    headerRow.appendChild(titleSpan);
+                    headerRow.appendChild(countBadge);
+                    box.appendChild(headerRow);
+
+                    if (catTasks.length === 0) {
+                        const noneP = document.createElement("p");
+                        noneP.className = "text-xs text-emerald-300/50";
+                        noneP.textContent = "لا توجد مهام مجدولة في هذا القسم اليوم.";
+                        box.appendChild(noneP);
+                    } else {
+                        const ul = document.createElement("ul");
+                        ul.className = "space-y-1.5 mt-2";
+
+                        doneList.forEach(t => {
+                            const li = document.createElement("li");
+                            li.className = "flex items-start gap-2 text-emerald-100 text-xs sm:text-sm";
+                            const notePart = t.note ? ` (${t.note})` : "";
+                            li.innerHTML = `<span class="text-emerald-400 font-extrabold shrink-0">✓</span>`;
+                            const txt = document.createElement("span");
+                            txt.textContent = `${t.primaryTitle}${notePart}`;
+                            li.appendChild(txt);
+                            ul.appendChild(li);
+                        });
+
+                        pendingList.forEach(t => {
+                            const li = document.createElement("li");
+                            li.className = "flex items-start gap-2 text-emerald-300/65 text-xs sm:text-sm";
+                            const notePart = t.note ? ` (${t.note})` : "";
+                            li.innerHTML = `<span class="text-amber-400/80 shrink-0">○</span>`;
+                            const txt = document.createElement("span");
+                            txt.textContent = `${t.primaryTitle}${notePart} — (متبقي)`;
+                            li.appendChild(txt);
+                            ul.appendChild(li);
+                        });
+
+                        box.appendChild(ul);
+                    }
+
+                    harvestContainer.appendChild(box);
+                });
+            }
+
+            function renderTasksList() {
+                const container = document.getElementById("tasks-list");
+                const hint = document.getElementById("reorder-hint");
+                container.innerHTML = "";
+
+                const allDayTasks = getDayTasks(selectedDate);
+                const visibleTasks = allDayTasks.filter(taskMatchesFilter);
+
+                if (allDayTasks.length === 0) {
+                    hint.classList.add("hidden");
+                    container.innerHTML = `
+                        <div class="text-center py-12 px-4 bg-slate-50/80 rounded-2xl border border-dashed border-slate-200">
+                            <div class="w-14 h-14 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto mb-3">
+                                <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>
+                            </div>
+                            <h4 class="font-extrabold text-slate-700 mb-1">لا توجد مهام مضافة لهذا اليوم</h4>
+                            <p class="text-xs text-slate-500 max-w-xs mx-auto">اختر نوع المهمة (قراءة، مراجعة، حفظ) وحدد الجزء أو الحزب أو الربع أو السورة ثم اضغط «إضافة المهمة».</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                if (visibleTasks.length === 0) {
+                    hint.classList.add("hidden");
+                    container.innerHTML = `
+                        <div class="text-center py-8 px-4 bg-slate-50 rounded-2xl">
+                            <p class="text-sm text-slate-500 font-bold">لا توجد مهام تطابق التصفية المحددة.</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                hint.classList.toggle("hidden", visibleTasks.length < 2);
+
+                visibleTasks.forEach((task, index) => {
+                    const typeInfo = TASK_TYPES[task.type] || TASK_TYPES.reading;
+                    const isFirst = index === 0;
+                    const isLast = index === visibleTasks.length - 1;
+
+                    const card = document.createElement("div");
+                    card.draggable = true;
+                    card.dataset.taskId = task.id;
+                    card.className = `task-card p-3.5 sm:p-4 rounded-2xl border transition-all duration-200 flex items-start justify-between gap-2.5 ${
+                        task.completed
+                            ? "bg-emerald-50/45 border-emerald-200"
+                            : "bg-white border-slate-200/90 hover:border-emerald-300 shadow-2xs"
+                    }`;
+
+                    // أحداث السحب والإفلات النظيفة
+                    card.addEventListener("dragstart", (e) => {
+                        draggedTaskId = task.id;
+                        e.dataTransfer.effectAllowed = "move";
+                        e.dataTransfer.setData("text/plain", task.id);
+                        setTimeout(() => card.classList.add("opacity-40"), 0);
+                    });
+
+                    card.addEventListener("dragend", () => {
+                        card.classList.remove("opacity-40");
+                        document.querySelectorAll(".task-card").forEach(el => {
+                            el.classList.remove("border-emerald-600", "bg-emerald-50/50");
+                        });
+                        draggedTaskId = null;
+                    });
+
+                    card.addEventListener("dragover", (e) => {
+                        e.preventDefault();
+                        if (draggedTaskId && draggedTaskId !== task.id) {
+                            card.classList.add("border-emerald-600", "bg-emerald-50/50");
+                        }
+                    });
+
+                    card.addEventListener("dragleave", () => {
+                        card.classList.remove("border-emerald-600", "bg-emerald-50/50");
+                    });
+
+                    card.addEventListener("drop", (e) => {
+                        e.preventDefault();
+                        card.classList.remove("border-emerald-600", "bg-emerald-50/50");
+                        reorderTasksByDrop(draggedTaskId, task.id);
+                    });
+
+                    // القسم الأيمن: مقبض السحب + مربع الإنجاز + التفاصيل
+                    const rightCol = document.createElement("div");
+                    rightCol.className = "flex items-start gap-2.5 flex-1 min-w-0";
+
+                    const dragHandle = document.createElement("div");
+                    dragHandle.title = "اسحب لإعادة الترتيب";
+                    dragHandle.className = "mt-1 text-slate-300 hover:text-emerald-600 cursor-grab active:cursor-grabbing shrink-0 select-none";
+                    dragHandle.innerHTML = `<svg class="w-4 h-4 sm:w-5 sm:h-5" fill="currentColor" viewBox="0 0 20 20"><path d="M7 2a2 2 0 1 0 .001 4.001A2 2 0 0 0 7 2zm0 6a2 2 0 1 0 .001 4.001A2 2 0 0 0 7 8zm0 6a2 2 0 1 0 .001 4.001A2 2 0 0 0 7 14zm6-8a2 2 0 1 0-.001-4.001A2 2 0 0 0 13 6zm0 2a2 2 0 1 0 .001 4.001A2 2 0 0 0 13 8zm0 6a2 2 0 1 0 .001 4.001A2 2 0 0 0 13 14z"></path></svg>`;
+
+                    const checkBtn = document.createElement("button");
+                    checkBtn.type = "button";
+                    checkBtn.setAttribute("aria-label", "تحديد كمكتمل");
+                    checkBtn.className = `mt-0.5 w-6 h-6 rounded-lg border-2 flex items-center justify-center shrink-0 transition cursor-pointer ${
+                        task.completed
+                            ? "bg-emerald-600 border-emerald-600 text-white"
+                            : "border-slate-300 hover:border-emerald-500 bg-white"
+                    }`;
+                    if (task.completed) {
+                        checkBtn.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>`;
+                    }
+                    checkBtn.addEventListener("click", () => toggleTaskComplete(task.id));
+
+                    const infoCol = document.createElement("div");
+                    infoCol.className = "flex-1 min-w-0";
+
+                    // شارات النوع والحالة
+                    const badgesRow = document.createElement("div");
+                    badgesRow.className = "flex flex-wrap items-center gap-1.5 mb-1";
+
+                    const typeBadge = document.createElement("span");
+                    typeBadge.className = `text-xs font-bold px-2.5 py-0.5 rounded-full border ${typeInfo.badgeClass}`;
+                    typeBadge.textContent = typeInfo.label;
+                    badgesRow.appendChild(typeBadge);
+
+                    if (task.completed) {
+                        const doneBadge = document.createElement("span");
+                        doneBadge.className = "text-[11px] font-extrabold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full";
+                        doneBadge.textContent = "✓ تم التنفيذ";
+                        badgesRow.appendChild(doneBadge);
+                    }
+                    infoCol.appendChild(badgesRow);
+
+                    // العنوان الرئيسي للنطاق
+                    const titleEl = document.createElement("div");
+                    titleEl.className = `text-sm sm:text-base font-extrabold text-slate-800 ${task.completed ? "line-through text-slate-400" : ""}`;
+                    titleEl.textContent = task.primaryTitle;
+                    infoCol.appendChild(titleEl);
+
+                    // النص الفرعي (مطلع الآية للربع أو اسم أول سورة للجزء)
+                    if (task.secondaryText) {
+                        const subEl = document.createElement("div");
+                        if (task.scope === "rub") {
+                            subEl.className = `font-quran text-base sm:text-lg text-emerald-900 mt-0.5 ${task.completed ? "line-through opacity-60" : ""}`;
+                            subEl.textContent = `«${task.secondaryText}»`;
+                        } else {
+                            subEl.className = "text-xs text-slate-500 mt-0.5 font-medium";
+                            subEl.textContent = task.secondaryText;
+                        }
+                        infoCol.appendChild(subEl);
+                    }
+
+                    // الملاحظات الاختيارية
+                    if (task.note) {
+                        const noteSpan = document.createElement("span");
+                        noteSpan.className = "inline-block text-xs text-slate-600 bg-slate-100 px-2.5 py-0.5 rounded-lg mt-1.5 font-medium";
+                        noteSpan.textContent = task.note;
+                        infoCol.appendChild(noteSpan);
+                    }
+
+                    rightCol.appendChild(dragHandle);
+                    rightCol.appendChild(checkBtn);
+                    rightCol.appendChild(infoCol);
+
+                    // القسم الأيسر: أزرار التحريك والتعديل والحذف
+                    const actionsCol = document.createElement("div");
+                    actionsCol.className = "flex items-center gap-0.5 sm:gap-1 shrink-0";
+
+                    if (visibleTasks.length > 1) {
+                        const arrowsWrap = document.createElement("div");
+                        arrowsWrap.className = "flex flex-col border-l border-slate-100 pl-1 ml-0.5";
+
+                        const upBtn = document.createElement("button");
+                        upBtn.type = "button";
+                        upBtn.title = "تحريك لأعلى";
+                        upBtn.disabled = isFirst;
+                        upBtn.className = "p-1 text-slate-400 hover:text-emerald-700 hover:bg-emerald-50 rounded-lg transition disabled:opacity-25 disabled:pointer-events-none cursor-pointer";
+                        upBtn.innerHTML = `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 15l7-7 7 7"></path></svg>`;
+                        upBtn.addEventListener("click", () => moveTaskOrder(task.id, "up"));
+
+                        const downBtn = document.createElement("button");
+                        downBtn.type = "button";
+                        downBtn.title = "تحريك لأسفل";
+                        downBtn.disabled = isLast;
+                        downBtn.className = "p-1 text-slate-400 hover:text-emerald-700 hover:bg-emerald-50 rounded-lg transition disabled:opacity-25 disabled:pointer-events-none cursor-pointer";
+                        downBtn.innerHTML = `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"></path></svg>`;
+                        downBtn.addEventListener("click", () => moveTaskOrder(task.id, "down"));
+
+                        arrowsWrap.appendChild(upBtn);
+                        arrowsWrap.appendChild(downBtn);
+                        actionsCol.appendChild(arrowsWrap);
+                    }
+
+                    const editBtn = document.createElement("button");
+                    editBtn.type = "button";
+                    editBtn.title = "تعديل";
+                    editBtn.className = "p-1.5 sm:p-2 text-slate-400 hover:text-emerald-700 hover:bg-emerald-50 rounded-xl transition cursor-pointer";
+                    editBtn.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>`;
+                    editBtn.addEventListener("click", () => beginEditTask(task.id));
+
+                    const deleteBtn = document.createElement("button");
+                    deleteBtn.type = "button";
+                    deleteBtn.title = "حذف";
+                    deleteBtn.className = "p-1.5 sm:p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-xl transition cursor-pointer";
+                    deleteBtn.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>`;
+                    deleteBtn.addEventListener("click", () => openDeleteConfirm(task.id));
+
+                    actionsCol.appendChild(editBtn);
+                    actionsCol.appendChild(deleteBtn);
+
+                    card.appendChild(rightCol);
+                    card.appendChild(actionsCol);
+                    container.appendChild(card);
+                });
+            }
+
+            function renderAll() {
+                document.getElementById("readable-date").textContent = formatArabicDate(selectedDate);
+                renderStatsAndHarvest();
+                renderTasksList();
+            }
+
+            // =========================================================================
+            // 9. نسخ تقرير اليوم إلى الحافظة
+            // =========================================================================
+            function copyDailyReportToClipboard() {
+                const tasks = getDayTasks(selectedDate);
+                if (tasks.length === 0) {
+                    showToast("لا توجد مهام لنسخها في هذا اليوم", true);
+                    return;
+                }
+
+                const completedCount = tasks.filter(t => t.completed).length;
+                const percent = Math.round((completedCount / tasks.length) * 100);
+
+                let text = `📖 *حصاد الورد القرآني اليومي*\n`;
+                text += `📅 ${formatArabicDate(selectedDate)}\n`;
+                text += `📊 الإنجاز: ${percent}% (${completedCount} من ${tasks.length})\n`;
+                text += `━━━━━━━━━━━━━━━\n`;
+
+                ["reading", "review", "memorization"].forEach(catKey => {
+                    const catTasks = tasks.filter(t => t.type === catKey);
+                    if (catTasks.length > 0) {
+                        const info = TASK_TYPES[catKey];
+                        text += `\n${info.icon} *${info.label}:*\n`;
+                        catTasks.forEach(t => {
+                            const mark = t.completed ? "✅" : "⏳";
+                            const noteStr = t.note ? ` (${t.note})` : "";
+                            text += `${mark} ${t.primaryTitle}${noteStr}\n`;
+                        });
+                    }
+                });
+
+                text += `\n🤲 اللهم اجعل القرآن العظيم ربيع قلوبنا.`;
+
+                const helper = document.getElementById("clipboard-helper");
+                helper.value = text;
+                helper.classList.remove("sr-only");
+                helper.select();
+                helper.setSelectionRange(0, 99999);
+
+                let copied = false;
+                try {
+                    copied = document.execCommand("copy");
+                } catch (err) {
+                    copied = false;
+                }
+                helper.classList.add("sr-only");
+
+                if (copied) {
+                    const btnText = document.getElementById("copy-report-text");
+                    btnText.textContent = "✓ تم النسخ!";
+                    setTimeout(() => {
+                        btnText.textContent = "نسخ تقرير اليوم";
+                    }, 2000);
+                    showToast("تم نسخ تقرير اليوم! يمكنك مشاركته الآن");
+                } else {
+                    showToast("تعذر النسخ التلقائي، يرجى المحاولة مرة أخرى", true);
+                }
+            }
+
+            // =========================================================================
+            // 10. التنقل بين التواريخ وربط جميع الأحداث عند التحميل
+            // =========================================================================
+            function shiftSelectedDate(daysDelta) {
+                const parts = selectedDate.split("-").map(Number);
+                const dt = new Date(parts[0], parts[1] - 1, parts[2] + daysDelta);
+                const y = dt.getFullYear();
+                const m = String(dt.getMonth() + 1).padStart(2, "0");
+                const d = String(dt.getDate()).padStart(2, "0");
+                selectedDate = `${y}-${m}-${d}`;
+                document.getElementById("date-picker").value = selectedDate;
+                resetTaskForm();
+                renderAll();
+            }
+
+            function initApp() {
+                loadStore();
+                populateJuzSelect();
+                populateHizbSelect();
+                populateRubSelect("");
+                populateSurahSelect("");
+
+                const datePicker = document.getElementById("date-picker");
+                datePicker.value = selectedDate;
+                datePicker.addEventListener("change", (e) => {
+                    if (e.target.value) {
+                        selectedDate = e.target.value;
+                        resetTaskForm();
+                        renderAll();
+                    }
+                });
+
+                document.getElementById("prev-day-btn").addEventListener("click", () => shiftSelectedDate(-1));
+                document.getElementById("next-day-btn").addEventListener("click", () => shiftSelectedDate(1));
+                document.getElementById("today-btn").addEventListener("click", () => {
+                    selectedDate = getLocalTodayISO();
+                    datePicker.value = selectedDate;
+                    resetTaskForm();
+                    renderAll();
+                });
+
+                // أزرار نوع المهمة
+                document.querySelectorAll(".type-btn").forEach(btn => {
+                    btn.addEventListener("click", () => selectTaskType(btn.dataset.type));
+                });
+
+                // تبويبات النطاق
+                document.querySelectorAll(".scope-tab").forEach(tab => {
+                    tab.addEventListener("click", () => selectScopeType(tab.dataset.scope));
+                });
+
+                // البحث في الأرباع وتحديث المعاينة
+                document.getElementById("search-rub").addEventListener("input", (e) => {
+                    populateRubSelect(e.target.value);
+                });
+                document.getElementById("select-rub").addEventListener("change", updateRubPreviewCard);
+
+                // البحث في السور
+                document.getElementById("search-surah").addEventListener("input", (e) => {
+                    populateSurahSelect(e.target.value);
+                });
+
+                // أزرار التصفية
+                document.querySelectorAll(".filter-btn").forEach(btn => {
+                    btn.addEventListener("click", () => {
+                        activeFilter = btn.dataset.filter;
+                        document.querySelectorAll(".filter-btn").forEach(b => {
+                            if (b.dataset.filter === activeFilter) {
+                                b.classList.add("bg-emerald-700", "text-white");
+                                b.classList.remove("bg-slate-100", "text-slate-600");
+                            } else {
+                                b.classList.remove("bg-emerald-700", "text-white");
+                                b.classList.add("bg-slate-100", "text-slate-600");
+                            }
+                        });
+                        renderTasksList();
+                    });
+                });
+
+                // إرسال النموذج وإلغاء التعديل
+                document.getElementById("task-form").addEventListener("submit", handleTaskFormSubmit);
+                document.getElementById("cancel-edit-btn").addEventListener("click", resetTaskForm);
+
+                // نافذة تأكيد الحذف
+                document.getElementById("confirm-delete-btn").addEventListener("click", executeDeleteTask);
+                document.getElementById("cancel-delete-btn").addEventListener("click", closeDeleteConfirm);
+
+                // نسخ تقرير اليوم
+                document.getElementById("copy-report-btn").addEventListener("click", copyDailyReportToClipboard);
+
+                // العرض الأولي
+                renderAll();
+            }
+
+            if (document.readyState === "loading") {
+                document.addEventListener("DOMContentLoaded", initApp);
+            } else {
+                initApp();
+            }
+        })();
+    </script>
+</body>
+</html>
